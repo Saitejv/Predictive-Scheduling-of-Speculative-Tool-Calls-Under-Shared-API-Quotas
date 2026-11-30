@@ -20,6 +20,29 @@ class History:
 
 
 class ContextTests(unittest.IsolatedAsyncioTestCase):
+    async def test_usage_reserve_rechecks_new_demand_before_claim(self):
+        now = 0.0
+        events = ObservedEvents(clock=lambda: now)
+        coordinator = ContextCoordinator(events, capacity=3, window_s=3, policy="usage_reserve")
+        events.coordinator = coordinator
+        events.emit("episode_started", episode="a", question="Test")
+        now = 3.5
+        self.assertTrue(await coordinator.admit_candidate("a", "draft", lambda: True))
+        for i in range(4):
+            events.emit("required_action", episode="a", action=f"Search[required {i}]")
+        self.assertFalse(coordinator.claim_candidate("a", "draft"))
+        self.assertFalse(await coordinator.admit_candidate("a", "draft", lambda: True))
+        self.assertEqual(coordinator.quota.remaining(now), 3)
+        self.assertEqual(coordinator.decisions[-1]["detail"]["forecast_reserve"], 4)
+        now = 6.6
+        self.assertTrue(await coordinator.admit_candidate("a", "draft", lambda: True))
+        # A live clock advances on every read. Quota checks and consumption for
+        # one claim must still use the same timestamp.
+        ticks = iter((6.61, 6.62, 6.63))
+        events.clock = lambda: next(ticks)
+        self.assertTrue(coordinator.claim_candidate("a", "draft"))
+        self.assertEqual(coordinator.quota.remaining(6.64), 2)
+
     async def test_offered_search_demand_counts_cache_hits_without_double_counting_misses(self):
         events, c = self.setup_engine(policy="current_capacity")
         events.emit("required_action", episode="a", action="Search[first]", step=1)

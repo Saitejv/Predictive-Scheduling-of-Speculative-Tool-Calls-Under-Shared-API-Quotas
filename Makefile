@@ -12,8 +12,10 @@ SPECULATOR ?= openai/gpt-4.1-nano
 CAPTURE_INTERVAL_S ?= 1.1
 AGENTS ?= 4
 CAPACITY ?= 12
-WINDOW_S ?= 10
-POLICY ?= jev_full
+WINDOW_S ?= 3
+POLICY ?= usage_reserve
+GENERATION_STEP_BUDGET ?= 4
+MULTI_AGENT_ARGS = --policy $(POLICY) --capacity $(CAPACITY) --window-s $(WINDOW_S) $(if $(GENERATION_STEP_BUDGET),--generation-step-budget $(GENERATION_STEP_BUDGET))
 FORECAST_MAX_USD ?= .10
 PAID_SOURCE ?= results/hotpot-live-audit/source-snapshot
 
@@ -43,9 +45,9 @@ single-agent-check:
 throughput-check:
 	$(PYTHON) -m quota_spec.throughput_audit --output $(OUTPUT)
 multi-agent-offline:
-	$(PYTHON) -m quota_spec.multi_agent --backend mock --agents $(AGENTS) --count $(COUNT) --capacity $(CAPACITY) --window-s $(WINDOW_S) --output $(OUTPUT)
+	$(PYTHON) -m quota_spec.multi_agent --backend mock $(MULTI_AGENT_ARGS) --agents $(AGENTS) --count $(COUNT) --output $(OUTPUT)
 multi-agent-live:
-	$(PYTHON) -m quota_spec.multi_agent --backend http --policy $(POLICY) --agents $(AGENTS) --count $(COUNT) --offset $(OFFSET) --capacity $(CAPACITY) --window-s $(WINDOW_S) --actor $(ACTOR) --speculator $(SPECULATOR) --max-usd $(MAX_USD) --forecast-max-usd $(FORECAST_MAX_USD) --output $(OUTPUT)
+	$(PYTHON) -m quota_spec.multi_agent --backend http $(MULTI_AGENT_ARGS) --agents $(AGENTS) --count $(COUNT) --offset $(OFFSET) --actor $(ACTOR) --speculator $(SPECULATOR) --max-usd $(MAX_USD) --forecast-max-usd $(FORECAST_MAX_USD) --output $(OUTPUT)
 multi-agent-audit:
 	$(PYTHON) -m quota_spec.live_context_audit $(EVIDENCE)
 report:

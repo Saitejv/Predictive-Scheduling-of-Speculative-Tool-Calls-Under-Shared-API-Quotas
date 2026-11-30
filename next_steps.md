@@ -1,5 +1,10 @@
 # Current handoff
 
+November 29 update. The multi-agent Make targets now default to recent-usage
+admission, four workers, 12 Searches per 3 seconds and a step-4 generation
+cutoff. See the [submission setup and run guide](README.md) and
+[matched replay comparison](docs/REFILL_RESERVE_2026-11-29.md).
+
 Updated November 17, 2026. The current user direction authorizes API spending
 for making the multi-agent Jev context-engine idea work. It supersedes the older
 single-agent-only priority and earlier $0.50 testing-turn limits. Keep individual

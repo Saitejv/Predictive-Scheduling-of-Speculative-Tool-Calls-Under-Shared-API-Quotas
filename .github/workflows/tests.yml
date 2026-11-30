@@ -25,6 +25,8 @@ jobs:
       - run: python -m quota_spec.upstream
       - run: python -m unittest discover -s tests/baseline -v
       - run: make offline PYTHON=python OUTPUT=results/hotpot-ci
+      - run: make multi-agent-offline PYTHON=python OUTPUT=results/usage-ci
+      - run: make multi-agent-audit PYTHON=python EVIDENCE=results/usage-ci
   extensions:
     runs-on: ubuntu-latest
     strategy:

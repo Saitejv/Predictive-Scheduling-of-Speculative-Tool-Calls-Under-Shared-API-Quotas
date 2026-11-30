@@ -95,8 +95,11 @@ async def run(args):
         or args.window_s <= 0
     ):
         raise ValueError("Use positive worker, task and quota settings")
-    if not math.isfinite(args.max_usd) or not 0 < args.forecast_max_usd < args.max_usd:
-        raise ValueError("Use a positive forecast budget smaller than total max-usd")
+    forecast_budget = args.forecast_max_usd if args.policy.startswith("jev") else 0.0
+    if not math.isfinite(args.max_usd) or args.max_usd <= 0:
+        raise ValueError("Use a finite positive max-usd")
+    if args.policy.startswith("jev") and not 0 < forecast_budget < args.max_usd:
+        raise ValueError("Use a positive forecast budget smaller than total max-usd for Jev")
     if not 0 <= args.reserve <= args.capacity or args.max_forecast_requests < 1:
         raise ValueError("Invalid reserve or forecast request limit")
     if args.optional_slots is not None and args.optional_slots < 1:
@@ -185,7 +188,7 @@ async def run(args):
                 prices,
                 output,
                 events,
-                args.max_usd - args.forecast_max_usd,
+                args.max_usd - forecast_budget,
                 args.max_requests,
                 args.actor,
                 args.speculator,
@@ -253,7 +256,7 @@ async def run(args):
             factory,
             output=output / "forecasts.jsonl",
             max_requests=args.max_forecast_requests,
-            max_usd=args.forecast_max_usd,
+            max_usd=forecast_budget,
             request_reserve_usd=forecast_reserve,
             ttl_s=args.context_ttl_s,
             calibration=calibrated,
@@ -277,6 +280,7 @@ async def run(args):
             output / "config.json",
             {
                 **{k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
+                "effective_forecast_max_usd": forecast_budget,
                 "indices": indices,
                 "development_ids": history.training_ids if history else [],
                 "development_sha256": development_sha256,
@@ -427,6 +431,7 @@ def parser():
             "no_speculation",
             "current_capacity",
             "fixed_reserve",
+            "usage_reserve",
             "history_full",
             "jev_full",
             "jev_own",

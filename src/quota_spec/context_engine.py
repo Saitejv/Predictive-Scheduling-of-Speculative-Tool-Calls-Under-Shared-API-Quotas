@@ -15,6 +15,7 @@ from .admission import AdmissionConfig, PredictiveAdmission
 from .artifacts import append_json
 from .hotpot_runtime import split_action
 from .models import AgentState, Call, KnownExecution, Observation, QueuedCall, Snapshot
+from .policies import UsageForecastReserve
 from .prediction import bounded_context
 from .quota import FixedWindowQuota
 
@@ -159,6 +160,7 @@ class ContextCoordinator:
             "no_speculation",
             "current_capacity",
             "fixed_reserve",
+            "usage_reserve",
             "history_full",
             "jev_full",
             "jev_own",
@@ -169,6 +171,7 @@ class ContextCoordinator:
         self.events, self.policy = events, policy
         self.quota = FixedWindowQuota(capacity, window_s)
         self.history, self.forecasts, self.reserve = history, forecasts, reserve
+        self.usage_reserve = UsageForecastReserve(reserve) if policy == "usage_reserve" else None
         self.config = AdmissionConfig(samples=samples, horizon_s=horizon_s, nonblocking=True)
         self.agents, self.versions, self.approvals = {}, {}, {}
         self.queue, self.reservations, self.executions = deque(), set(), {}
@@ -249,8 +252,9 @@ class ContextCoordinator:
         elif event == "episode_drained":
             self.executions = {k: v for k, v in self.executions.items() if k[0] != episode}
 
-    def observation(self, episode, query):
-        now = self.now()
+    def observation(self, episode, query, *, now=None):
+        if now is None:
+            now = self.now()
         snapshot = Snapshot(
             self.quota.capacity,
             self.quota.window_s,
@@ -287,6 +291,9 @@ class ContextCoordinator:
         if not valid() or episode not in self.agents:
             return False
         admitted, reason, detail = True, "capacity", {}
+        if self.usage_reserve is not None:
+            admitted = self.usage_reserve.admit(self.observation(episode, query))
+            reason, detail = "usage_reserve", self.usage_reserve.last_decision
         if self.policy in {"jev_full", "jev_own", "history_full"}:
             admitted = False
             for _ in range(2):
@@ -373,6 +380,13 @@ class ContextCoordinator:
             or remaining <= self.reserve
             or (episode, query) in self.reservations
         ):
+            return False
+        if self.usage_reserve is not None and not self.usage_reserve.admit(
+            self.observation(episode, query, now=now)
+        ):
+            self.events.emit(
+                "admission_claim_rejected", episode=episode, query=query, reason="usage_reserve"
+            )
             return False
         if not self.quota.consume(now):
             return False
