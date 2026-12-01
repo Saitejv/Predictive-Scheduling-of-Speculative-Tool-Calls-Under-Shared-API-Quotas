@@ -186,6 +186,7 @@ class Runtime:
     ):
         self.module, self.chat, self.search, self.events = module, chat, search, events
         self.base_prompt, self.max_steps = base_prompt, max_steps
+        self.direct_examples = base_prompt.split("\nNow answer the question.", 1)[0]
         self.parser = module.HotPotQARun.__new__(module.HotPotQARun)
         self.capture = capture
         self.generations = {}
@@ -430,16 +431,16 @@ class Runtime:
             )
 
         async def speculate_direct(
-            window, target_step, task_snapshot, in_flight, seen_queries, boundary
+            window, target_step, target_width, task_snapshot, in_flight, seen_queries, boundary
         ):
             try:
                 from .quota_speculation import direct_prompt, parse_queries
 
                 prompt = direct_prompt(
-                    self.base_prompt,
+                    self.direct_examples,
                     task_snapshot,
                     target_step,
-                    self.speculative_width,
+                    target_width,
                     in_flight,
                     seen_queries,
                 )
@@ -453,7 +454,7 @@ class Runtime:
                 content, node = await self.model(
                     prompt, "speculative_actor", episode, target_step, [boundary]
                 )
-                candidates = parse_queries(content, self.speculative_width)
+                candidates = parse_queries(content, target_width)
                 self.events.emit(
                     "speculation_planner_output",
                     episode=episode,
@@ -468,9 +469,9 @@ class Runtime:
                     target_step,
                     [node],
                     {
-                        "examples": self.base_prompt,
+                        "examples": self.direct_examples,
                         "prefix": task_snapshot,
-                        "width": self.speculative_width,
+                        "width": target_width,
                         "role": "speculative_actor",
                         "attempts": [node] if node else [],
                         "planner": "direct",
@@ -596,23 +597,47 @@ class Runtime:
                     "optional_failed", episode=episode, step=step, failure=type(exc).__name__
                 )
 
+        def schedule_direct(target_step, task_snapshot, in_flight, seen_queries, boundary):
+            gate_step = 1 if target_step == 1 else target_step - 1
+            if self.max_generation_step is not None and gate_step > self.max_generation_step:
+                stats["generation_windows_suppressed"] += 1
+                return
+            width = (
+                self.coordinator.optional_generation_width(episode, self.speculative_width)
+                if self.coordinator is not None
+                else self.speculative_width
+            )
+            if width <= 0:
+                stats["generation_windows_suppressed"] += 1
+                self.events.emit(
+                    "generation_suppressed",
+                    episode=episode,
+                    step=target_step,
+                    reason=self.coordinator.policy if self.coordinator else "budget",
+                )
+                return
+            window = {"valid": True}
+            windows.append(window)
+            window_tasks.append(
+                asyncio.create_task(
+                    speculate_direct(
+                        window,
+                        target_step,
+                        width,
+                        task_snapshot,
+                        in_flight,
+                        seen_queries,
+                        boundary,
+                    )
+                )
+            )
+
         try:
             for step in range(1, self.max_steps + 1):
                 actor_phase.update(step=step, thinking=True)
                 self.events.emit("actor_started", episode=episode, step=step)
-                if (
-                    step == 1
-                    and mode == "speculative"
-                    and self.speculation_planner == "direct"
-                    and (self.max_generation_step is None or self.max_generation_step >= 1)
-                ):
-                    initial_window = {"valid": True}
-                    windows.append(initial_window)
-                    window_tasks.append(
-                        asyncio.create_task(
-                            speculate_direct(initial_window, 1, task_prefix, None, [], previous)
-                        )
-                    )
+                if step == 1 and mode == "speculative" and self.speculation_planner == "direct":
+                    schedule_direct(1, task_prefix, None, [], previous)
                 thought, actions = await self.generate(
                     prefix, step, 1, "actor", episode, [previous]
                 )
@@ -666,7 +691,15 @@ class Runtime:
                             self.search_call(value, episode, step, False, [boundary])
                         )
                         if mode == "speculative" and step < self.max_steps:
-                            if (
+                            if self.speculation_planner == "direct":
+                                schedule_direct(
+                                    step + 1,
+                                    task_prefix,
+                                    action,
+                                    sorted(requested_queries | set(cache)),
+                                    boundary,
+                                )
+                            elif (
                                 self.max_generation_step is not None
                                 and step > self.max_generation_step
                             ):
@@ -674,33 +707,19 @@ class Runtime:
                             else:
                                 window = {"valid": True}
                                 windows.append(window)
-                                if self.speculation_planner == "direct":
-                                    window_tasks.append(
-                                        asyncio.create_task(
-                                            speculate_direct(
-                                                window,
-                                                step + 1,
-                                                task_prefix,
-                                                action,
-                                                sorted(requested_queries | set(cache)),
-                                                boundary,
-                                            )
+                                window_tasks.append(
+                                    asyncio.create_task(
+                                        speculate(
+                                            window,
+                                            prefix,
+                                            thought,
+                                            action,
+                                            step,
+                                            value,
+                                            boundary,
                                         )
                                     )
-                                else:
-                                    window_tasks.append(
-                                        asyncio.create_task(
-                                            speculate(
-                                                window,
-                                                prefix,
-                                                thought,
-                                                action,
-                                                step,
-                                                value,
-                                                boundary,
-                                            )
-                                        )
-                                    )
+                                )
                         result = await required
                     self.apply_search(env, result)
                     obs, done = env.obs, False
@@ -770,23 +789,13 @@ class Runtime:
                     and step < self.max_steps
                     and not done
                 ):
-                    if self.max_generation_step is not None and step > self.max_generation_step:
-                        stats["generation_windows_suppressed"] += 1
-                    else:
-                        window = {"valid": True}
-                        windows.append(window)
-                        window_tasks.append(
-                            asyncio.create_task(
-                                speculate_direct(
-                                    window,
-                                    step + 1,
-                                    task_prefix,
-                                    None,
-                                    sorted(requested_queries | set(cache)),
-                                    previous,
-                                )
-                            )
-                        )
+                    schedule_direct(
+                        step + 1,
+                        task_prefix,
+                        None,
+                        sorted(requested_queries | set(cache)),
+                        previous,
+                    )
                 if done:
                     break
             if env.answer is None:

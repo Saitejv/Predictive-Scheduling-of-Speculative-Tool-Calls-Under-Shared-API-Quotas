@@ -69,8 +69,9 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
         required = [e for e in qc.events.rows if e["event"] == "quota_claimed"]
         self.assertEqual(required[-1]["wait_s"], 0.0)
 
-        # Clean window with zero contention relaxes pressure back down.
-        guard.spec_in_window = 1
+        # Clean window relaxes pressure even when high pressure prevented prior speculation.
+        guard.pressure = 3.0
+        guard.spec_in_window = 0
         guard.saw_saturation = False
         clean_win = Observation(
             6.2,
@@ -89,6 +90,43 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
             ),
         )
         self.assertTrue(guard.admit(clean_win, rank=1))
+        self.assertLess(guard.pressure, 3.0)
+
+        # Pre-generation width gate skips mid-window calls during saturation, allows near refill.
+        blocked = Observation(
+            6.5,
+            "a",
+            0,
+            Call.search("q"),
+            1,
+            0,
+            Snapshot(
+                6,
+                3.0,
+                (
+                    AgentState("a", 6.5, 0, "thinking", 6.0),
+                    AgentState("b", 6.5, 0, "thinking", 6.0),
+                ),
+            ),
+        )
+        self.assertEqual(guard.admit_width(blocked, 2, eta_s=0.6), 0)
+        near_refill = Observation(
+            8.4,
+            "a",
+            0,
+            Call.search("q"),
+            1,
+            0,
+            Snapshot(
+                6,
+                3.0,
+                (
+                    AgentState("a", 8.4, 0, "thinking", 8.0),
+                    AgentState("b", 8.4, 0, "thinking", 8.0),
+                ),
+            ),
+        )
+        self.assertEqual(guard.admit_width(near_refill, 2, eta_s=0.6), 1)
 
     async def test_direct_planner_with_quota_guard_passes_audit_and_rejects_tampering(self):
         from quota_spec.live_context_audit import audit as context_audit

@@ -146,6 +146,54 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             DirectOrderChat(),
             SharedSearch(MockSearch(events), coordinator),
             events,
+            "Examples\nNow answer the question. Start with the thought always.",
+            coordinator=coordinator,
+            speculative_width=2,
+            speculation_planner="direct",
+        )
+        self.assertEqual(runtime.direct_examples, "Examples")
+        with (
+            patch.object(
+                socket.socket, "connect", side_effect=AssertionError("Unexpected network")
+            ),
+            patch.object(
+                socket.socket, "connect_ex", side_effect=AssertionError("Unexpected network")
+            ),
+        ):
+            result = await runtime.episode(1, "Fixture?", "mock answer", "speculative", "mock")
+        self.assertIsNone(result["failure"])
+        self.assertEqual(roles.count("observation_speculator"), 0)
+        self.assertGreater(roles.count("speculative_actor"), 0)
+        self.assertGreaterEqual(result["cache_hits"], 1)
+        self.assertEqual(admit_ranks[:2], [("Mock second", 1), ("Mock other", 2)])
+
+    async def test_direct_planner_suppresses_generation_when_quota_guard_saturated(self):
+        from quota_spec.context_engine import ContextCoordinator, SharedSearch
+        from quota_spec.multi_agent import ObservedEvents
+
+        spec_calls = 0
+
+        class CountingDirectChat(MockChat):
+            async def call(self, prompt, role, episode, step):
+                nonlocal spec_calls
+                if role == "speculative_actor":
+                    spec_calls += 1
+                    return '{"queries":["Unused"]}'
+                return await super().call(prompt, role, episode, step)
+
+        events = ObservedEvents()
+        coordinator = ContextCoordinator(events, capacity=4, window_s=30.0, policy="quota_guard")
+        events.coordinator = coordinator
+        # Drain remaining quota with an active peer so rem_s >> eta_s and guard blocks rank=1.
+        events.emit("episode_started", episode="peer", question="Peer?")
+        coordinator.quota.consume(0.0)
+        coordinator.quota.consume(0.0)
+        coordinator.quota.consume(0.0)
+        runtime = Runtime(
+            self.module,
+            CountingDirectChat(),
+            SharedSearch(MockSearch(events), coordinator),
+            events,
             "Examples\n",
             coordinator=coordinator,
             speculative_width=2,
@@ -161,10 +209,8 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         ):
             result = await runtime.episode(1, "Fixture?", "mock answer", "speculative", "mock")
         self.assertIsNone(result["failure"])
-        self.assertEqual(roles.count("observation_speculator"), 0)
-        self.assertGreater(roles.count("speculative_actor"), 0)
-        self.assertGreaterEqual(result["cache_hits"], 1)
-        self.assertEqual(admit_ranks[:2], [("Mock second", 1), ("Mock other", 2)])
+        self.assertEqual(spec_calls, 0)
+        self.assertGreater(result["generation_windows_suppressed"], 0)
 
     async def test_quota_context_only_reaches_speculative_actor_and_allows_skip(self):
         from quota_spec.context_engine import ContextCoordinator

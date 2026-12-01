@@ -285,6 +285,17 @@ class ContextCoordinator:
             snapshot,
         )
 
+    def optional_generation_width(self, episode, requested_width, *, eta_s=0.6):
+        if self.policy == "no_speculation" or episode not in self.agents:
+            return 0
+        if self.quota_guard is not None:
+            return self.quota_guard.admit_width(
+                self.observation(episode, "generation gate"),
+                requested_width,
+                eta_s=eta_s,
+            )
+        return requested_width
+
     async def admit_candidate(self, episode, query, valid, *, rank=1):
         if self.policy == "no_speculation":
             return False

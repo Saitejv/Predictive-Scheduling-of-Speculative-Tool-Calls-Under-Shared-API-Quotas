@@ -35,7 +35,8 @@ make lint
 ```
 
 The mock run uses four workers, a shared limit of 12 Searches per 3 seconds,
-`quota_guard` admission, single-call `direct` speculation (width `2`), and a
+`quota_guard` admission, single-call `direct` speculation (width `2`,
+`DRAFT_ACTOR=google/gemini-2.5-flash-lite`), and a
 step-4 candidate generation cutoff. It exercises
 the same quota and admission code as the HTTP runner with mock Search and
 inference. The audit checks the saved execution and quota records. Each run
@@ -87,22 +88,23 @@ history bank. The forecast cap partitions the total spend for Jev runs.
 
 ## Results and reproduction
 
-On live OpenRouter HotpotQA runs (`google/gemini-2.5-flash` actor,
-`openai/gpt-4.1-nano` speculator, Wikipedia Search), `direct` + `quota_guard`
-improves both mean task completion and batch makespan across uncontended, tight,
-and 8-agent contention regimes while avoiding the starvation regressions of
-unguarded speculation:
+On live OpenRouter HotpotQA runs (`google/gemini-2.5-flash` actor, decoupled
+`google/gemini-2.5-flash-lite` draft speculator, Wikipedia Search), `direct` +
+`quota_guard` improves latency vs `no_speculation` when shared quota has
+headroom and eliminates the queue-starvation collapse of unguarded speculation:
 
-- **4 workers, `C=12/3s` (`n=16`):** `4.814s` (`no_speculation`) / `4.611s`
-  (`legacy` + `current_capacity`, `0/30` hits) -> **`4.344s`** (`direct` +
-  `quota_guard`, **`16/30` hits**, `0.000s` wait, `-9.8%` mean / `-10.3%` batch).
-- **4 workers, `C=6/4s` (`n=12`):** `8.433s` (`no_speculation`) / `9.979s`
-  (`direct` + `current_capacity`, `+18.3%` slowdown) -> **`7.442s`** (`direct` +
-  `quota_guard`, `-11.8%` mean vs no speculation / `-25.4%` vs unguarded).
-- **8 workers, `C=12/3s` (`n=16`):** `5.503s` (`no_speculation`, `16.602s`
-  batch) / `7.656s` (`direct` + `current_capacity`, `+39.1%` slowdown) ->
-  **`5.172s`** mean and **`13.510s`** batch (`direct` + `quota_guard`, `-6.0%`
-  mean / `-18.6%` batch vs no speculation).
+- **4 workers, `C=12/3s` (`offset=406`, `n=16`):** `4.587s` (`no_speculation`) /
+  `4.649s` (`current_capacity` + `direct`, `+1.4%` slowdown) -> **`3.849s`**
+  mean (`-16.1%` / `-17.2%`) and **`16.848s`** batch (`-14.1%` / `-18.7%`) with
+  `15/27` hits (`55.6%`) and `$0.03352` total spend (vs `$0.03092` baseline).
+- **4 workers, `C=6/4s` (`offset=422`, `n=12`):** `5.916s` (`no_speculation`,
+  `16.654s` p95) / `7.270s` (`current_capacity` + `direct`, `+22.9%` slowdown)
+  -> **`6.313s`** (`-13.2%` vs unguarded, **`12.631s`** p95, `2/2` hits with `0`
+  unused prefetches, `35` redundant planner calls suppressed, `$0.02212` spend).
+- **8 workers, `C=12/3s` (`offset=390`, `n=16`):** `5.637s` (`no_speculation`) /
+  `8.267s` (`current_capacity` + `direct`, `+46.7%` slowdown) -> **`5.592s`**
+  (`-0.8%` vs baseline, `-32.4%` vs unguarded, `3/4` hits, `EM=0.5000` vs
+  `0.4375`, `$0.03585` total spend — lower than `no_speculation`'s `$0.03832`).
 
 See [the direct + QuotaGuard report](docs/DIRECT_QUOTA_GUARD_2026-11-30.md) for
 full tables and saved audit summaries. Historical demand-forecasting studies

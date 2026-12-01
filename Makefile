@@ -8,6 +8,7 @@ COUNT ?= 20
 OFFSET ?= 0
 MAX_USD ?= .50
 ACTOR ?= google/gemini-2.5-flash
+DRAFT_ACTOR ?= google/gemini-2.5-flash-lite
 SPECULATOR ?= openai/gpt-4.1-nano
 CAPTURE_INTERVAL_S ?= 1.1
 AGENTS ?= 4
@@ -17,7 +18,7 @@ POLICY ?= quota_guard
 SPECULATION_PLANNER ?= direct
 WIDTH ?= 2
 GENERATION_STEP_BUDGET ?= 4
-MULTI_AGENT_ARGS = --policy $(POLICY) --speculation-planner $(SPECULATION_PLANNER) --width $(WIDTH) --capacity $(CAPACITY) --window-s $(WINDOW_S) $(if $(GENERATION_STEP_BUDGET),--generation-step-budget $(GENERATION_STEP_BUDGET))
+MULTI_AGENT_ARGS = --policy $(POLICY) --speculation-planner $(SPECULATION_PLANNER) --width $(WIDTH) --capacity $(CAPACITY) --window-s $(WINDOW_S) $(if $(DRAFT_ACTOR),--draft-actor $(DRAFT_ACTOR)) $(if $(GENERATION_STEP_BUDGET),--generation-step-budget $(GENERATION_STEP_BUDGET))
 FORECAST_MAX_USD ?= .10
 PAID_SOURCE ?= results/hotpot-live-audit/source-snapshot
 
