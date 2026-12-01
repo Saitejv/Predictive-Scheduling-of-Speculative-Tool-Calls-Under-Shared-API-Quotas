@@ -77,9 +77,10 @@ The direct CLI lists the full options:
 .venv/bin/python -m quota_spec.multi_agent --help
 ```
 
-`QuotaGuard` uses only instantaneous public scheduler state (remaining calls,
-remaining window fraction, reachable in-flight peers, refill-burst and queue-wait
-contention pressure, and rank margins) with no demand-forecast model, training
+`QuotaGuard` uses only three non-predictive rules over instantaneous scheduler
+state (yield on queued required work or empty quota, proportional
+reachable-peer reserve plus rank margins for candidates 2+, and AIMD
+queue-wait backoff across windows) with no demand-forecast model, training
 data, or predictor API key. Recent-usage admission (`usage_reserve`) also requires
 no forecast key. For Jev and history-only configurations, see the
 [multi-agent integration guide](docs/MULTI_AGENT_CONTEXT_2026-11-15.md)
@@ -88,28 +89,32 @@ history bank. The forecast cap partitions the total spend for Jev runs.
 
 ## Results and reproduction
 
-Across 5-arm live OpenRouter HotpotQA matrices (`openai/gpt-4.1-mini` actor,
-`google/gemini-2.5-flash-lite` draft speculator, Wikipedia Search), giving the
-fast `direct` LM a simplified quota + contention signal (`direct_quota`) raises
-hit precision in every regime (`48.3%->55.6%`, `34.4%->41.4%`, `64.9%->69.4%`
-unguarded; `51.1%->63.4%`, `20.0%->66.7%`, `57.9%->81.0%` under `QuotaGuard`):
+After the 3-rule `QuotaGuard` refactor (`quota_guard` + `direct_quota`,
+`openai/gpt-4.1-mini` actor, `google/gemini-2.5-flash-lite` draft, Wikipedia
+Search), both offline fixed-path replay and live congested/tight runs confirm
+gains over `no_speculation` and unguarded `current_capacity + direct`:
 
-- **8 workers, `C=12/3s` (`offset=454`, `n=16`):** `10.182s` (`no_speculation`,
-  `28.736s` batch) / `10.620s` (`current_capacity + direct`, `0.357s` wait) ->
-  `9.468s` (`current_capacity + direct_quota`, `-7.0%`) / **`9.026s`** mean
-  (`-11.3%`) and **`26.387s`** batch (`-8.2%`) under **`quota_guard +
-  direct_quota`** (`17/21 = 81.0%` hits, only `6` unused, `56` claims vs `57`
-  baseline, `0.000s` wait, `$0.06173` vs `$0.06089`).
-- **4 workers, `C=12/3s` (`offset=438`, `n=16`):** `9.786s` (`no_speculation`,
-  `41.556s` batch) / `9.424s` (`current_capacity + direct`, `44.420s` batch,
-  `32` unused) -> **`8.912s`** / **`39.859s`** (`current_capacity +
-  direct_quota`, `-8.9%` mean / `-4.1%` batch, `30/54 = 55.6%` hits);
-  `quota_guard + direct_quota` reaches **`63.4%`** hits (`26/41`, `17` unused,
-  `15.895s` p95).
-- **4 workers, `C=6/4s` (`offset=470`, `n=12`):** `10.376s` (`no_speculation`,
-  `16.869s` p95) / `14.218s` (`current_capacity + direct`, `+37.0%` collapse) ->
-  `10.224s–10.728s` under `QuotaGuard` (`direct_quota_guard`: `2/3` hits, only
-  `1` unused prefetch, **`16.203s`** p95, `$0.05125` vs `$0.05080`).
+- **Fixed-path 80-tape replay (5 seeds, `FrozenReplay`):** `quota_guard` beats
+  both baselines at `4w C=12/3s` (`6.049s` vs `6.164s` / `6.385s`), `4w C=8/5s`
+  with `3s` Search (`13.260s` vs `14.357s` / `15.229s`), and `8w C=12/3s` with
+  `3s` Search (`12.897s` vs `14.357s` / `13.067s`), while avoiding unguarded
+  starvation collapses at tight `4w C=6/4s` (`9.228s` tie vs `13.371s`) and
+  native `8w C=12/3s` (`6.903s` vs `10.426s`).
+- **Live 8 workers, `C=12/3s` (`offset=510`, `n=16`):** **`8.367s`** mean
+  (`-24.8%` vs `11.123s` `no_speculation`, `-17.1%` vs `10.098s` unguarded
+  `direct`), **`23.387s`** batch (`-51.0%` / `-17.5%`), **`22/30 = 73.3%`**
+  hits (`0.000s` wait, best EM/F1 `0.6875 / 0.6971`).
+- **Live 4 workers, tight `C=6/4s` (`offset=498`, `n=12`):** **`11.133s`** mean
+  (`-6.0%` vs `11.848s` `no_speculation`, `-20.1%` vs `13.931s` unguarded
+  `direct` with `1.433s` wait), **`37.219s`** batch (`-15.8%` / `-20.4%`),
+  **`6/6 = 100.0%`** hits (`0` unused, `49` claims `< 55` baseline, lowest spend
+  `$0.04858`).
+- **Live 4 workers, abundant `C=12/3s` (`offset=482`, `n=16`):** `0.000s` wait
+  in all arms; `direct_quota_guard` trims wasted prefetches vs unguarded
+  (`21/49 = 42.9%` hits vs `26/70 = 37.1%`), though OpenRouter actor step and
+  latency variance (`89` vs `85` steps, `155.74s` vs `136.21s` actor sum) left
+  mean time at `12.453s` vs `11.045s` `no_speculation` (see earlier 5-arm cohorts
+  `offset=438`, `454`, `470` in the report as well).
 
 See [the Dec 1 `direct_quota` + `QuotaGuard` report](docs/DIRECT_QUOTA_GUARD_2026-12-01.md)
 and [Nov 30 `direct` + `QuotaGuard` baseline](docs/DIRECT_QUOTA_GUARD_2026-11-30.md)

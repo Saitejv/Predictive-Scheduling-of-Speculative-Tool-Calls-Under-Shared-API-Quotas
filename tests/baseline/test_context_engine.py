@@ -35,7 +35,7 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
             (owner, peer_thinking, peer_slow),
             executions=(KnownExecution("c", Call.search("slow"), 4.0),),
         )
-        state = Observation(0.5, "a", 0, Call.search("q"), 4, 0, snap)
+        state = Observation(0.5, "a", 0, Call.search("q"), 3, 0, snap)
         self.assertTrue(guard.admit(state, rank=1))
         self.assertFalse(guard.admit(state, rank=2))
 
@@ -46,7 +46,7 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
             "a",
             0,
             Call.search("q"),
-            3,
+            2,
             0,
             Snapshot(
                 6,
@@ -69,9 +69,8 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
         required = [e for e in qc.events.rows if e["event"] == "quota_claimed"]
         self.assertEqual(required[-1]["wait_s"], 0.0)
 
-        # Clean window relaxes pressure even when high pressure prevented prior speculation.
+        # Clean window relaxes pressure smoothly even without prior speculation.
         guard.pressure = 3.0
-        guard.spec_in_window = 0
         guard.saw_saturation = False
         clean_win = Observation(
             6.2,

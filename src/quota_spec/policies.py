@@ -60,12 +60,12 @@ class UsageForecastReserve:
 
 
 class QuotaGuard:
-    """Non-predictive shared-quota admission via instantaneous slack and observed contention.
+    """Non-predictive 3-rule shared-quota admission gate.
 
-    Avoids workload demand forecasting: reserves capacity for active reachable peers
-    over the remaining fraction of the current refill window, applies AIMD backoff on
-    observed quota saturation or required-queue stalls, and enforces an extra margin
-    for secondary candidate ranks.
+    Avoids workload demand forecasting:
+    1. Yield immediately whenever required work is queued or quota is exhausted.
+    2. Reserve ceil(reachable_peers * f_rem * backoff) plus a rank margin for candidate 2+.
+    3. Adjust backoff via AIMD from observed required-call quota waits across windows.
     """
 
     def __init__(self, min_reserve: int = 0):
@@ -75,7 +75,6 @@ class QuotaGuard:
         self.pressure = 1.0
         self.last_window: int | None = None
         self.saw_saturation = False
-        self.spec_in_window = 0
         self.last_decision: dict = {}
 
     def observe_wait(self, wait_s: float) -> None:
@@ -92,84 +91,44 @@ class QuotaGuard:
         if self.last_window is None:
             self.last_window = widx
         elif widx > self.last_window:
-            if self.saw_saturation:
-                self.pressure = min(float(capacity), max(self.pressure + 0.5, self.pressure * 1.5))
-            elif self.spec_in_window > 0:
-                self.pressure = max(0.5, self.pressure - 0.25)
-            elif self.pressure > 1.0:
-                # Relax backoff when a clean window passed with zero speculation admitted.
-                self.pressure = max(1.0, self.pressure * 0.75 - 0.25)
+            self.pressure = (
+                min(float(capacity), max(self.pressure + 0.5, self.pressure * 1.5))
+                if self.saw_saturation
+                else max(0.75, self.pressure - 0.25)
+            )
             self.last_window = widx
             self.saw_saturation = False
-            self.spec_in_window = 0
         return quota
 
-    def _evaluate(
-        self, state: Observation, *, rank: int = 1, dry_run: bool = False
-    ) -> tuple[bool, dict]:
+    def _evaluate(self, state: Observation, *, rank: int = 1) -> tuple[bool, dict]:
         import math
 
         snap = state.snapshot
         if snap is None or state.queued_required > 0 or state.quota_remaining < 1:
             return False, {}
         quota = self._sync_window(snap.capacity, snap.window_s, state.now_s)
-        widx = quota.window_index
-
         next_refill = quota.next_refill(state.now_s)
-        rem_s = next_refill - state.now_s
-        f_rem = rem_s / snap.window_s
+        f_rem = (next_refill - state.now_s) / snap.window_s
 
         latest_finish: dict[str, float] = {}
         for execution in snap.executions:
             if execution.finish_s > latest_finish.get(execution.task_id, 0.0):
                 latest_finish[execution.task_id] = execution.finish_s
 
-        reachable_peers = 0
-        reachable_all = 0
-        for agent in snap.agents:
-            can_reach = (
+        reachable_peers = sum(
+            1
+            for agent in snap.agents
+            if agent.task_id != state.task_id
+            and (
                 agent.phase != "running"
                 or latest_finish.get(agent.task_id, state.now_s) < next_refill
             )
-            if can_reach:
-                reachable_all += 1
-                if agent.task_id != state.task_id:
-                    reachable_peers += 1
-
-        if not any(agent.task_id != state.task_id for agent in snap.agents):
-            ok = state.quota_remaining > self.min_reserve
-            if ok and not dry_run:
-                self.spec_in_window += 1
-            return ok, {
-                "reserve": self.min_reserve,
-                "pressure": self.pressure,
-                "rank": rank,
-            }
-
-        win_start = widx * snap.window_s
-        refill_burst = sum(1 for t in snap.recent_required_s if win_start <= t <= win_start + 0.05)
-        active_workers = len(snap.agents)
-        saturated_now = refill_burst >= max(2, min(snap.capacity, active_workers)) or (
-            state.quota_remaining <= 1 and f_rem > 0.15
         )
-        if not dry_run and saturated_now:
-            self.saw_saturation = True
-
-        saturated = self.saw_saturation or saturated_now
-        active_pressure = max(self.pressure, 2.0) if saturated else self.pressure
+        active_pressure = max(self.pressure, 2.0) if self.saw_saturation else self.pressure
         peer_reserve = math.ceil(reachable_peers * f_rem * active_pressure)
-        active_floor = min(snap.capacity - 1, reachable_all) if f_rem > 0.2 else 0
-        pace_reserve = (
-            math.floor(snap.capacity * f_rem) if (saturated or self.pressure > 1.0) else 0
-        )
-        min_guard = self.min_reserve
-        if active_pressure >= 2.0:
-            min_guard = max(min_guard, min(snap.capacity, reachable_peers))
-        reserve = max(min_guard, active_floor, peer_reserve, pace_reserve)
+        reserve = max(self.min_reserve, peer_reserve)
         rank_margin = 0 if rank <= 1 else max(2, snap.capacity // 4) * (rank - 1)
         ok = state.quota_remaining > reserve + rank_margin
-        if ok and not dry_run:
-            self.spec_in_window += 1
         return ok, {
             "reserve": reserve,
             "rank_margin": rank_margin,
@@ -186,11 +145,11 @@ class QuotaGuard:
         snap = state.snapshot
         quota = self._sync_window(snap.capacity, snap.window_s, state.now_s)
         rem_s = quota.next_refill(state.now_s) - state.now_s
-        rank1_ok, _ = self._evaluate(state, rank=1, dry_run=True)
+        rank1_ok, _ = self._evaluate(state, rank=1)
         if rank1_ok:
             admitted = 1
             for rank in range(2, requested_width + 1):
-                if self._evaluate(state, rank=rank, dry_run=True)[0]:
+                if self._evaluate(state, rank=rank)[0]:
                     admitted = rank
                 else:
                     break
@@ -200,6 +159,6 @@ class QuotaGuard:
         return 0
 
     def admit(self, state: Observation, *, rank: int = 1) -> bool:
-        ok, detail = self._evaluate(state, rank=rank, dry_run=False)
+        ok, detail = self._evaluate(state, rank=rank)
         self.last_decision = detail
         return ok

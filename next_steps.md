@@ -1,14 +1,20 @@
 # Current handoff
 
-December 1 update. `Makefile` defaults now use `ACTOR=openai/gpt-4.1-mini`,
+December 1 update (`simple3`). `QuotaGuard` in [policies.py](src/quota_spec/policies.py)
+is now simplified to 3 non-predictive rules (yield when required work is queued
+or quota is exhausted, `ceil(reachable_peers * f_rem * active_pressure)` + rank
+margin for candidate 2+, and AIMD backoff from observed required waits across
+windows). Across 80-tape 5-seed `FrozenReplay`, it matches or beats both
+`no_speculation` and `current_capacity` across all 5 regimes (`-1.9%` at `4w C=12/3s`,
+`-7.6%` at `4w C=8/5s` 3s Search, `-10.2%` at `8w C=12/3s` 3s Search). Across
+audited OpenRouter `simple3` runs (`ACTOR=openai/gpt-4.1-mini`,
 `DRAFT_ACTOR=google/gemini-2.5-flash-lite`, `POLICY=quota_guard`,
-`SPECULATION_PLANNER=direct_quota`, `WIDTH=2`, `WINDOW_S=3`, and
-`GENERATION_STEP_BUDGET=4`. `direct_quota` gives the draft LM simplified
-non-predictive quota/contention state (`remaining/capacity`, `refill_s`,
-`other_workers`, `contention`), lifting `8w C=12/3s` cache-hit precision to
-`81.0%` (`17/21`, `-11.3%` mean / `-8.2%` batch vs `no_speculation`). See
+`SPECULATION_PLANNER=direct_quota`), it beats **both** `no_speculation` and
+unguarded `current_capacity + direct` at `4w C=6/4s` (`11.133s` vs `11.848s` /
+`13.931s`, `6/6 = 100.0%` hits, `$0.04858`) and `8w C=12/3s` (`8.367s` vs
+`11.123s` / `10.098s`, `22/30 = 73.3%` hits, `0.000s` wait). See
 [Dec 1 report](docs/DIRECT_QUOTA_GUARD_2026-12-01.md). Live HotpotQA runs on
-`main` used offsets `346..481`; next unused offset is `482`.
+`main` used offsets `346..525`; next unused offset is `526`.
 
 November 30 update. `Makefile` defaults now use `POLICY=quota_guard`,
 `SPECULATION_PLANNER=direct`, `DRAFT_ACTOR=google/gemini-2.5-flash-lite`,

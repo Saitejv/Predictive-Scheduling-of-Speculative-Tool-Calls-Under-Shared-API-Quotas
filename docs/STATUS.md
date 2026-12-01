@@ -1,5 +1,27 @@
 # Current implementation status
 
+**December 1 (`simple3`): 3-rule `QuotaGuard` refactor + `direct_quota` verification.**
+Simplified [`QuotaGuard`](../src/quota_spec/policies.py) to three non-predictive
+rules (removing `spec_in_window`, `active_floor`, `pace_reserve`, and
+refill-burst tracking): (1) yield whenever `queued_required > 0` or
+`quota_remaining < 1`, (2) reserve `ceil(reachable_peers * f_rem * active_pressure)`
+plus rank margin `max(2, capacity // 4) * (rank - 1)` for candidates 2+, and
+(3) AIMD window pressure backoff from observed required waits.
+Across 80-tape, 5-seed fixed-path `FrozenReplay`, the simplified 3-rule guard
+matches or beats both `no_speculation` and `current_capacity` across all 5
+regimes (`-1.9%` at `4w C=12/3s`, tie `9.228s` vs `13.371s` at `4w C=6/4s`,
+`-7.6%` at `4w C=8/5s` 3s Search, `-10.2%` at `8w C=12/3s` 3s Search). Across
+fresh audited OpenRouter `simple3` runs (`openai/gpt-4.1-mini`,
+`google/gemini-2.5-flash-lite`, `failures=0`, all `live_context_audit` passing),
+`quota_guard + direct_quota` beats both `no_speculation` and unguarded
+`current_capacity + direct` at tight `4w C=6/4s` (`11.133s` vs `11.848s` /
+`13.931s`, `-6.0%` / `-20.1%`, `6/6 = 100.0%` hits, `$0.04858`) and congested
+`8w C=12/3s` (`8.367s` vs `11.123s` / `10.098s`, `-24.8%` / `-17.1%`,
+`22/30 = 73.3%` hits, `0.000s` wait); at uncontended `4w C=12/3s` (`0.000s`
+wait), it lifts hit precision (`42.9%` vs `37.1%`) while OpenRouter actor step
+and latency variance keeps mean time behind `no_speculation` (`12.453s` vs
+`11.045s`). See [the Dec 1 report](DIRECT_QUOTA_GUARD_2026-12-01.md).
+
 **December 1: simplified LM quota/contention context (`direct_quota`) + `QuotaGuard`.**
 Added `--speculation-planner direct_quota` (`ContextCoordinator.simplified_quota_context`,
 `quota_speculation.direct_quota_prompt`, and full `live_context_audit.py` support)
