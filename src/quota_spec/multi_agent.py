@@ -104,8 +104,8 @@ async def run(args):
         raise ValueError("Invalid reserve or forecast request limit")
     if args.optional_slots is not None and args.optional_slots < 1:
         raise ValueError("Use at least one optional inference slot")
-    if args.speculation_planner != "legacy" and args.policy != "current_capacity":
-        raise ValueError("Direct planners replace Jev: use --policy current_capacity")
+    if args.speculation_planner not in ("legacy", "direct") and args.policy != "current_capacity":
+        raise ValueError("Direct quota-prompt planners replace Jev: use --policy current_capacity")
     if not 1 <= args.forecast_workers <= 64:
         raise ValueError("Use 1..64 forecast workers")
     if not math.isfinite(args.wiki_min_interval_s) or args.wiki_min_interval_s < 0:
@@ -165,17 +165,22 @@ async def run(args):
     async with AsyncExitStack() as stack:
         client = await stack.enter_async_context(httpx.AsyncClient(timeout=args.request_timeout_s))
         prices = {}
+        supported_parameters = {}
         if args.backend == "http":
             response = await client.get("https://openrouter.ai/api/v1/models")
             response.raise_for_status()
-            prices = {m["id"]: m["pricing"] for m in response.json()["data"]}
+            catalog = response.json()["data"]
+            prices = {m["id"]: m["pricing"] for m in catalog}
+            supported_parameters = {m["id"]: m.get("supported_parameters") or [] for m in catalog}
             if args.policy.startswith("jev"):
                 response = await client.get(
                     "https://openrouter.ai/api/v1/models",
                     params={"output_modalities": "decisions"},
                 )
                 response.raise_for_status()
-                prices.update({m["id"]: m["pricing"] for m in response.json()["data"]})
+                for m in response.json()["data"]:
+                    prices[m["id"]] = m["pricing"]
+                    supported_parameters[m["id"]] = m.get("supported_parameters") or []
             write_json(output / "pricing.json", prices)
             response = await client.get(
                 "https://openrouter.ai/api/v1/key", headers={"Authorization": "Bearer " + key}
@@ -196,6 +201,7 @@ async def run(args):
                 reserve_unknown_cost=True,
                 optional_allowed=lambda episode: episode in coordinator.agents,
                 actor_seed=args.actor_seed,
+                supported_parameters=supported_parameters,
             )
             optional_slots = args.optional_slots or args.agents
             chat.semaphore = asyncio.Semaphore(args.agents + optional_slots)
@@ -432,6 +438,7 @@ def parser():
             "current_capacity",
             "fixed_reserve",
             "usage_reserve",
+            "quota_guard",
             "history_full",
             "jev_full",
             "jev_own",
@@ -461,7 +468,7 @@ def parser():
         default=None,
         help="Optional speculative actor ablation; default uses the authoritative actor",
     )
-    p.add_argument("--width", type=int, choices=(1, 3), default=3)
+    p.add_argument("--width", type=int, choices=(1, 2, 3), default=3)
     p.add_argument("--calibration", type=Path, default=None)
     p.add_argument(
         "--context",
@@ -477,9 +484,9 @@ def parser():
     p.add_argument("--generation-step-budget", type=int, default=None)
     p.add_argument(
         "--speculation-planner",
-        choices=("legacy", "blind", "quota", "team", "quota_team"),
+        choices=("legacy", "blind", "quota", "team", "quota_team", "direct"),
         default="legacy",
-        help="Optional Search planner: quota uses API state; quota_team also uses observed peers (team alias). Main actor receives neither.",
+        help="Optional Search planner: direct skips observation prediction for fast single-call speculation; quota/quota_team include scheduler context in the prompt.",
     )
     p.add_argument(
         "--optional-slots",

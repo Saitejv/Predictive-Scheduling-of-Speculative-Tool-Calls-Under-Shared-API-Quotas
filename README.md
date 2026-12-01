@@ -3,13 +3,14 @@
 CSE 585, Fall 2026. Jack McClure (jackmccl@umich.edu), Saitej Velaga
 (saitejv@umich.edu), and Angela Li (anqili@umich.edu).
 
-When multiple HotpotQA agents share a fixed-window Search quota, an unused
-speculative request can delay another agent's required search. This project
-compares recent-usage and fixed reserves with progress-aware admission. The
-full predictive rule compares launching and skipping a candidate against the
-same sampled future demand. The owner-only control isolates the benefit of
-accounting for other workers. Both live execution and fixed-path replay
-preserve required-call FIFO ordering and reuse exact Search matches.
+When multiple HotpotQA agents share a fixed-window Search quota, slow or
+unthrottled speculative requests can miss the actor window or delay another
+agent's required search. This project accelerates multi-agent execution without
+predicting future workload demand by pairing a single-call direct speculative
+planner (`--speculation-planner direct`) with non-predictive shared-quota
+admission (`--policy quota_guard`), alongside the legacy reserve and Jev
+baselines. Both live execution and fixed-path replay preserve required-call FIFO
+ordering and reuse exact Search matches.
 
 ## 1. Install from a fresh checkout
 
@@ -34,7 +35,8 @@ make lint
 ```
 
 The mock run uses four workers, a shared limit of 12 Searches per 3 seconds,
-recent-usage admission and a step-4 candidate generation cutoff. It exercises
+`quota_guard` admission, single-call `direct` speculation (width `2`), and a
+step-4 candidate generation cutoff. It exercises
 the same quota and admission code as the HTTP runner with mock Search and
 inference. The audit checks the saved execution and quota records. Each run
 needs a fresh output directory. Mock timings serve as functional checks.
@@ -74,24 +76,39 @@ The direct CLI lists the full options:
 .venv/bin/python -m quota_spec.multi_agent --help
 ```
 
-Recent-usage admission uses observed Search requests and time to refill. It
-uses no learned model, training data or predictor API key. For Jev and
-history-only configurations, see the
+`QuotaGuard` uses only instantaneous public scheduler state (remaining calls,
+remaining window fraction, reachable in-flight peers, refill-burst and queue-wait
+contention pressure, and rank margins) with no demand-forecast model, training
+data, or predictor API key. Recent-usage admission (`usage_reserve`) also requires
+no forecast key. For Jev and history-only configurations, see the
 [multi-agent integration guide](docs/MULTI_AGENT_CONTEXT_2026-11-15.md)
 and [API setup](docs/API_SETUP.md). Jev requires its own key and a completed
 history bank. The forecast cap partitions the total spend for Jev runs.
 
 ## Results and reproduction
 
-On 80 previously recorded evaluation questions at four workers and 12 Searches
-per 3 seconds, recent-usage admission reduced mean latency from batch arrival
-by 2.26% versus no speculation and 9.60% versus unrestricted speculation.
-The refill-demand rule was trained and tuned on 20 disjoint development
-questions. Observing peers reduced required-call waiting under tighter quotas,
-where overall latency was roughly tied with no speculation. These are
-matched-path replay results. The service-time sensitivity runs explicitly
-override Search duration.
+On live OpenRouter HotpotQA runs (`google/gemini-2.5-flash` actor,
+`openai/gpt-4.1-nano` speculator, Wikipedia Search), `direct` + `quota_guard`
+improves both mean task completion and batch makespan across uncontended, tight,
+and 8-agent contention regimes while avoiding the starvation regressions of
+unguarded speculation:
 
+- **4 workers, `C=12/3s` (`n=16`):** `4.814s` (`no_speculation`) / `4.611s`
+  (`legacy` + `current_capacity`, `0/30` hits) -> **`4.344s`** (`direct` +
+  `quota_guard`, **`16/30` hits**, `0.000s` wait, `-9.8%` mean / `-10.3%` batch).
+- **4 workers, `C=6/4s` (`n=12`):** `8.433s` (`no_speculation`) / `9.979s`
+  (`direct` + `current_capacity`, `+18.3%` slowdown) -> **`7.442s`** (`direct` +
+  `quota_guard`, `-11.8%` mean vs no speculation / `-25.4%` vs unguarded).
+- **8 workers, `C=12/3s` (`n=16`):** `5.503s` (`no_speculation`, `16.602s`
+  batch) / `7.656s` (`direct` + `current_capacity`, `+39.1%` slowdown) ->
+  **`5.172s`** mean and **`13.510s`** batch (`direct` + `quota_guard`, `-6.0%`
+  mean / `-18.6%` batch vs no speculation).
+
+See [the direct + QuotaGuard report](docs/DIRECT_QUOTA_GUARD_2026-11-30.md) for
+full tables and saved audit summaries. Historical demand-forecasting studies
+remain archived below:
+
+- [Direct speculation and non-predictive QuotaGuard (Nov 30)](docs/DIRECT_QUOTA_GUARD_2026-11-30.md)
 - [Recent-usage, refill-demand and Jev comparison](docs/REFILL_RESERVE_2026-11-29.md)
 - [Pinned calibrated Jev confirmation](docs/QUOTA_WINS_2026-11-15.md)
 - [Combined quota and team planner study](docs/QUOTA_TEAM_TEST_2026-11-17.md)

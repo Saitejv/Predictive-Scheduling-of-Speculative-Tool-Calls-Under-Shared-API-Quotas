@@ -61,3 +61,25 @@ def planner_prompt(prefix, step, width, quota):
             frozen("Observed trajectory", 2, 3, None),
             planner_prompt("Observed trajectory", 2, 3, None),
         )
+
+    def test_direct_prompt_is_auditable_without_executing_module(self):
+        from pathlib import Path
+
+        import quota_spec.quota_speculation as module
+        from quota_spec.live_context_audit import frozen_prompt_builder
+        from quota_spec.quota_speculation import DIRECT_MARKER, DIRECT_SEPARATOR, direct_prompt
+
+        _, frozen = frozen_prompt_builder(
+            Path(module.__file__).read_text(),
+            function_name="direct_prompt",
+            marker_name="DIRECT_MARKER",
+            param_names=("examples", "prefix", "step", "width", "in_flight", "seen"),
+        )
+        for in_flight in (None, "Search[SuperMansion]"):
+            built = direct_prompt("Examples\n", "Question: Q?\n", 2, 2, in_flight, ["SuperMansion"])
+            self.assertTrue(built.startswith(DIRECT_MARKER + "\n"))
+            self.assertIn(DIRECT_SEPARATOR, built)
+            self.assertEqual(
+                frozen("Examples\n", "Question: Q?\n", 2, 2, in_flight, ["SuperMansion"]),
+                built,
+            )

@@ -6,7 +6,13 @@ from pathlib import Path
 
 from .admission import AdmissionConfig, PredictiveAdmission
 from .models import load_tasks
-from .policies import CurrentCapacity, FixedReserve, NoSpeculation, UsageForecastReserve
+from .policies import (
+    CurrentCapacity,
+    FixedReserve,
+    NoSpeculation,
+    QuotaGuard,
+    UsageForecastReserve,
+)
 from .prediction import HistoryPredictor
 
 
@@ -17,6 +23,7 @@ def configured_policy(name=None):
         "current_capacity": CurrentCapacity,
         "fixed_reserve": lambda: FixedReserve(int(os.environ.get("QUOTA_RESERVE", "1"))),
         "usage_forecast": UsageForecastReserve,
+        "quota_guard": QuotaGuard,
     }
     if name in baselines:
         return baselines[name]()

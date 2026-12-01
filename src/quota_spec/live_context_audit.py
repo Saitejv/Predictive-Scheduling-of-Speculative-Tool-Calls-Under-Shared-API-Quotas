@@ -16,17 +16,27 @@ from .models import Call
 from .telemetry import summarize_inference
 
 
-def frozen_prompt_builder(source):
+def frozen_prompt_builder(
+    source,
+    *,
+    function_name="planner_prompt",
+    marker_name="MARKER",
+    param_names=("prefix", "step", "width", "quota"),
+):
     """Interpret the archived string template without executing captured code."""
     tree = ast.parse(source)
-    marker = next(
-        ast.literal_eval(n.value)
+    constants = {
+        t.id: ast.literal_eval(n.value)
         for n in tree.body
         if isinstance(n, ast.Assign)
-        and any(isinstance(t, ast.Name) and t.id == "MARKER" for t in n.targets)
-    )
+        and isinstance(n.value, ast.Constant)
+        and isinstance(n.value.value, str)
+        for t in n.targets
+        if isinstance(t, ast.Name)
+    }
+    marker = constants[marker_name]
     definition = next(
-        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "planner_prompt"
+        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function_name
     )
 
     def evaluate(node, values):
@@ -38,6 +48,8 @@ def frozen_prompt_builder(source):
             return tuple(evaluate(n, values) for n in node.elts)
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
             return evaluate(node.left, values) + evaluate(node.right, values)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Sub):
+            return evaluate(node.left, values) - evaluate(node.right, values)
         if isinstance(node, ast.JoinedStr):
             return "".join(str(evaluate(n, values)) for n in node.values)
         if isinstance(node, ast.FormattedValue) and node.format_spec is None:
@@ -65,8 +77,8 @@ def frozen_prompt_builder(source):
             )
         raise ValueError("Unsupported frozen planner expression")
 
-    def build(prefix, step, width, quota):
-        values = {"prefix": prefix, "step": step, "width": width, "quota": quota, "MARKER": marker}
+    def build(*args):
+        values = {**constants, **dict(zip(param_names, args, strict=True))}
         for statement in definition.body:
             if (
                 isinstance(statement, ast.Assign)
@@ -131,8 +143,9 @@ def audit(root):
     if expected_required != Counter((e["episode"], e["query"]) for e in required):
         raise ValueError("Required cache misses and quota claims disagree")
 
+    planner_mode = config.get("speculation_planner", "legacy")
     planner_contexts = [e for e in events if e["event"] == "speculation_planner_context"]
-    if config.get("speculation_planner", "legacy") != "legacy":
+    if planner_mode != "legacy":
         from .capture import CaptureStore
         from .quota_speculation import parse_queries
 
@@ -144,7 +157,15 @@ def audit(root):
             "quota_speculation.py"
         ):
             raise ValueError("Frozen quota planner source hash mismatch")
-        MARKER, planner_prompt = frozen_prompt_builder(frozen_source)
+        if planner_mode == "direct":
+            MARKER, prompt_builder = frozen_prompt_builder(
+                frozen_source,
+                function_name="direct_prompt",
+                marker_name="DIRECT_MARKER",
+                param_names=("examples", "prefix", "step", "width", "in_flight", "seen"),
+            )
+        else:
+            MARKER, prompt_builder = frozen_prompt_builder(frozen_source)
 
         store = CaptureStore(root / "capture")
         active, counts, peer_registry = set(), Counter(), {}
@@ -199,9 +220,9 @@ def audit(root):
                 counts[event["window_index"]] += 1
             elif kind == "speculation_planner_context":
                 context = event["quota"]
-                if event["planner"] == "blind":
+                if event["planner"] in ("blind", "direct"):
                     if context is not None:
-                        raise ValueError("Blind planner received quota state")
+                        raise ValueError("Blind/direct planner received quota state")
                     continue
                 window = math.floor(context["observed_at_s"] / config["window_s"])
                 if (
@@ -280,7 +301,18 @@ def audit(root):
             ):
                 raise ValueError("Planner request lacks an observed context event")
             attempt = store.by_id[data["attempts"][-1]]
-            expected = planner_prompt(data["prefix"], node["step"], data["width"], context)
+            expected = (
+                prompt_builder(
+                    data["examples"],
+                    data["prefix"],
+                    node["step"],
+                    data["width"],
+                    data["in_flight"],
+                    data["seen"],
+                )
+                if planner_mode == "direct"
+                else prompt_builder(data["prefix"], node["step"], data["width"], context)
+            )
             if store.blob(attempt["input"])["prompt"] != expected:
                 raise ValueError("Planner prompt differs from captured context")
             if (

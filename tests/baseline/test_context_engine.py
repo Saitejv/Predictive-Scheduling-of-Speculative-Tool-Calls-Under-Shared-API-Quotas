@@ -20,6 +20,115 @@ class History:
 
 
 class ContextTests(unittest.IsolatedAsyncioTestCase):
+    async def test_quota_guard_adapts_on_observed_wait_and_enforces_rank_margin(self):
+        from quota_spec.models import AgentState, Call, KnownExecution, Observation, Snapshot
+        from quota_spec.policies import QuotaGuard
+
+        guard = QuotaGuard()
+        owner = AgentState("a", 0.5, 0, "thinking", 0.0)
+        peer_thinking = AgentState("b", 0.5, 0, "thinking", 0.0)
+        peer_slow = AgentState("c", 0.5, 0, "running", 0.0)
+        # Peer c's running Search finishes at 4.0s (beyond 3.0s refill) -> not reachable in window 0.
+        snap = Snapshot(
+            6,
+            3.0,
+            (owner, peer_thinking, peer_slow),
+            executions=(KnownExecution("c", Call.search("slow"), 4.0),),
+        )
+        state = Observation(0.5, "a", 0, Call.search("q"), 4, 0, snap)
+        self.assertTrue(guard.admit(state, rank=1))
+        self.assertFalse(guard.admit(state, rank=2))
+
+        # Observed required-queue wait in window 0 triggers AIMD tightening in window 1.
+        guard.observe_wait(0.4)
+        next_win = Observation(
+            3.2,
+            "a",
+            0,
+            Call.search("q"),
+            3,
+            0,
+            Snapshot(
+                6,
+                3.0,
+                (
+                    AgentState("a", 3.2, 0, "thinking", 3.0),
+                    AgentState("b", 3.2, 0, "thinking", 3.0),
+                ),
+            ),
+        )
+        self.assertFalse(guard.admit(next_win, rank=1))
+
+        # Microsecond lock-entry jitter without queueing must not trigger saturation.
+        guard.observe_wait(5e-6)
+        self.assertFalse(guard.saw_saturation)
+        _, qc = self.setup_engine(capacity=6, window_s=3.0, policy="quota_guard")
+        await qc.acquire_required("a", "first")
+        self.assertIsNotNone(qc.quota_guard)
+        self.assertFalse(qc.quota_guard.saw_saturation)
+        required = [e for e in qc.events.rows if e["event"] == "quota_claimed"]
+        self.assertEqual(required[-1]["wait_s"], 0.0)
+
+        # Clean window with zero contention relaxes pressure back down.
+        guard.spec_in_window = 1
+        guard.saw_saturation = False
+        clean_win = Observation(
+            6.2,
+            "a",
+            0,
+            Call.search("q"),
+            6,
+            0,
+            Snapshot(
+                6,
+                3.0,
+                (
+                    AgentState("a", 6.2, 0, "thinking", 6.0),
+                    AgentState("b", 6.2, 0, "thinking", 6.0),
+                ),
+            ),
+        )
+        self.assertTrue(guard.admit(clean_win, rank=1))
+
+    async def test_direct_planner_with_quota_guard_passes_audit_and_rejects_tampering(self):
+        from quota_spec.live_context_audit import audit as context_audit
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "run"
+            args = parser().parse_args(
+                [
+                    "--backend",
+                    "mock",
+                    "--agents",
+                    "2",
+                    "--count",
+                    "2",
+                    "--policy",
+                    "quota_guard",
+                    "--speculation-planner",
+                    "direct",
+                    "--width",
+                    "2",
+                    "--capacity",
+                    "12",
+                    "--window-s",
+                    "3",
+                    "--output",
+                    str(root),
+                ]
+            )
+            with patch.object(socket.socket, "connect", side_effect=AssertionError("Network")):
+                result = await run(args)
+                checked = context_audit(root)
+            self.assertEqual(result["optional_failures"], 0)
+            self.assertGreater(checked["speculation_planner_contexts_checked"], 0)
+            events = [json.loads(s) for s in (root / "events.jsonl").read_text().splitlines()]
+            changed = next(e for e in events if e["event"] == "speculation_planner_context")
+            changed["quota"] = {"remaining_calls": 5}
+            (root / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+            with self.assertRaisesRegex(ValueError, "Blind/direct planner"):
+                context_audit(root)
+
     async def test_usage_reserve_rechecks_new_demand_before_claim(self):
         now = 0.0
         events = ObservedEvents(clock=lambda: now)

@@ -1,5 +1,23 @@
 # Current implementation status
 
+**November 30: direct speculation + non-predictive `QuotaGuard` live improvements.**
+Replaced slow two-call legacy speculation (`observation_speculator` +
+`speculative_actor`) with single-call structured `direct` speculation
+(`quota_speculation.direct_prompt`, Step-0 initial speculation, cache-hit
+continuation, rank-ordered sequential launch, and OpenRouter
+`supported_parameters`-gated `reasoning={"effort": "none"}`) paired with
+non-predictive `QuotaGuard` admission (`policies.QuotaGuard`: instantaneous
+reachable peers, remaining window fraction, AIMD pressure on observed real
+required-queue waits, and rank margins; zero demand forecasting). Make defaults
+now use `POLICY=quota_guard`, `SPECULATION_PLANNER=direct`, `WIDTH=2`,
+`WINDOW_S=3`, `GENERATION_STEP_BUDGET=4`. Across clean audited OpenRouter runs
+(`failures=0`, `live_context_audit` `passed=true`), `quota_guard` + `direct`
+improves both mean latency and batch makespan over `no_speculation` and unguarded
+`current_capacity` across `4w C=12/3s` (`4.814s -> 4.344s`, `16/30` hits vs `0/30`
+legacy), `4w C=6/4s` (`8.433s / 9.979s -> 7.442s`), and `8w C=12/3s`
+(`5.503s / 7.656s -> 5.172s` mean; `16.602s -> 13.510s` batch makespan).
+299 tests and Ruff pass. See [the complete Nov 30 report](DIRECT_QUOTA_GUARD_2026-11-30.md).
+
 **Controlled test of the actual joint query planner:** 16 fixed questions,
 two orders, 32 schedules and 765 successful planner calls. Quota-plus-agent
 awareness improves queued-work latency by 5.03% over quota-only at 8 workers

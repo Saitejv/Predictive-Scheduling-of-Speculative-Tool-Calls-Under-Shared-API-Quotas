@@ -17,6 +17,54 @@ from quota_spec.transport import LiveChat, OptionalExpired
 
 
 class ResilienceTests(unittest.IsolatedAsyncioTestCase):
+    async def test_direct_planner_splits_system_and_gates_reasoning_parameter(self):
+        from quota_spec.quota_speculation import DIRECT_MARKER, DIRECT_SEPARATOR, response_format
+
+        payloads = []
+
+        async def handler(request):
+            payloads.append(json.loads(request.content))
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"message": {"content": '{"queries":[]}'}}],
+                    "usage": {"cost": 0.00001},
+                },
+            )
+
+        prompt = f"{DIRECT_MARKER}\nSystem instructions{DIRECT_SEPARATOR}User turn propose up to 2 distinct"
+        with tempfile.TemporaryDirectory() as temp:
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                prices = {
+                    "google/gemini-2.5-flash": {"prompt": "0", "completion": "0"},
+                    "openai/gpt-4.1-nano": {"prompt": "0", "completion": "0"},
+                }
+                supported = {
+                    "google/gemini-2.5-flash": ["reasoning", "response_format"],
+                    "openai/gpt-4.1-nano": ["response_format"],
+                }
+                for model in ("google/gemini-2.5-flash", "openai/gpt-4.1-nano"):
+                    chat = LiveChat(
+                        client,
+                        "fixture-key",
+                        prices,
+                        Path(temp),
+                        Events(),
+                        0.01,
+                        5,
+                        model,
+                        model,
+                        supported_parameters=supported,
+                    )
+                    await chat.call(prompt, "speculative_actor", "episode", 1)
+        self.assertEqual(payloads[0]["messages"][0]["role"], "system")
+        self.assertEqual(payloads[0]["messages"][1]["role"], "user")
+        self.assertEqual(payloads[0]["max_tokens"], 64)
+        self.assertEqual(payloads[0]["temperature"], 0.0)
+        self.assertEqual(payloads[0]["response_format"], response_format(2))
+        self.assertEqual(payloads[0]["reasoning"], {"effort": "none"})
+        self.assertNotIn("reasoning", payloads[1])
+
     async def test_schema_is_sent_only_for_direct_speculative_planner(self):
         from quota_spec.quota_speculation import MARKER, response_format
 

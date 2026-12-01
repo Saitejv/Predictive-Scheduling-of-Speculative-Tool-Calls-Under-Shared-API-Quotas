@@ -108,8 +108,18 @@ class MockChat:
         if role == "observation_speculator":
             return "Mock entity has a keyword. It is a mock page."
         if role == "speculative_actor":
-            from .quota_speculation import MARKER
+            from .quota_speculation import DIRECT_MARKER, MARKER
 
+            if DIRECT_MARKER in prompt:
+                return json.dumps(
+                    {
+                        "queries": ["Mock first"]
+                        if step == 1
+                        else ["Mock second"]
+                        if step == 2
+                        else []
+                    }
+                )
             if MARKER in prompt:
                 return json.dumps({"queries": ["Mock second"] if step == 2 else []})
         action = {1: "Search[Mock first]", 2: "Search[Mock second]", 3: "Lookup[keyword]"}.get(
@@ -185,8 +195,8 @@ class Runtime:
             raise ValueError("candidate_lifetime must be episode or next_action")
         self.candidate_lifetime = candidate_lifetime
         self.coordinator = coordinator
-        if speculative_width not in (1, 3):
-            raise ValueError("speculative_width must be 1 or 3")
+        if speculative_width not in (1, 2, 3):
+            raise ValueError("speculative_width must be 1, 2, or 3")
         self.speculative_width = speculative_width
         self.model_retries = model_retries
         if max_generation_step is not None and (
@@ -194,7 +204,7 @@ class Runtime:
         ):
             raise ValueError("Generation step budget must be a nonnegative integer")
         self.max_generation_step = max_generation_step
-        if speculation_planner not in ("legacy", "blind", "quota", "team", "quota_team"):
+        if speculation_planner not in ("legacy", "blind", "quota", "team", "quota_team", "direct"):
             raise ValueError("Unknown speculation planner")
         if speculation_planner in ("quota", "team", "quota_team") and coordinator is None:
             raise ValueError("Quota planner requires the shared coordinator")
@@ -340,7 +350,8 @@ class Runtime:
     async def episode(self, index, question, answer, mode, backend="http"):
         episode = f"{index}:{mode}"
         env = self.module.environment.WikiEnv("unused")
-        prefix = self.base_prompt + "Question: " + question + "\n"
+        task_prefix = "Question: " + question + "\n"
+        prefix = self.base_prompt + task_prefix
         cache, windows, window_tasks, trajectory = {}, [], [], []
         requested_queries = set()
         actor_phase = {"step": 0, "thinking": False}
@@ -366,6 +377,157 @@ class Runtime:
             output=snapshot(env),
         )
         step_captures = []
+
+        async def launch_candidate(
+            window, candidate, source_query, step_num, candidates_node, rank
+        ):
+            parsed = split_action(candidate)
+            if parsed[0] != "search":
+                return
+            guessed_query = parsed[1]
+            # Don't turn the already-running required call into a free
+            # generic cache entry for the next step.
+            if (
+                guessed_query == source_query
+                or guessed_query in cache
+                or (self.candidate_lifetime == "episode" and guessed_query in requested_queries)
+            ):
+                stats["duplicate_candidates_suppressed"] += 1
+                return
+            if self.coordinator:
+
+                def valid():
+                    return (
+                        window["valid"]
+                        and guessed_query not in cache
+                        and guessed_query not in requested_queries
+                    )
+
+                if not await self.coordinator.admit_candidate(
+                    episode, guessed_query, valid, rank=rank
+                ):
+                    return
+                # No suspension between final validation, quota claim and
+                # cache installation. Required work can advance while the
+                # forecast runs and must never join an unadmitted draft.
+                if not valid() or not self.coordinator.claim_candidate(
+                    episode, guessed_query, rank=rank
+                ):
+                    return
+            cache[guessed_query] = asyncio.create_task(
+                self.search_call(guessed_query, episode, step_num, True, [candidates_node])
+            )
+            stats["prefetches"] += 1
+            stats["prefetches_while_actor_thinking"] += actor_phase["thinking"]
+            self.events.emit(
+                "prefetch_launched",
+                episode=episode,
+                step=step_num,
+                query=guessed_query,
+                source_step=step_num - 1,
+                actor_step=actor_phase["step"],
+                actor_thinking=actor_phase["thinking"],
+            )
+
+        async def speculate_direct(
+            window, target_step, task_snapshot, in_flight, seen_queries, boundary
+        ):
+            try:
+                from .quota_speculation import direct_prompt, parse_queries
+
+                prompt = direct_prompt(
+                    self.base_prompt,
+                    task_snapshot,
+                    target_step,
+                    self.speculative_width,
+                    in_flight,
+                    seen_queries,
+                )
+                self.events.emit(
+                    "speculation_planner_context",
+                    episode=episode,
+                    step=target_step,
+                    planner="direct",
+                    quota=None,
+                )
+                content, node = await self.model(
+                    prompt, "speculative_actor", episode, target_step, [boundary]
+                )
+                candidates = parse_queries(content, self.speculative_width)
+                self.events.emit(
+                    "speculation_planner_output",
+                    episode=episode,
+                    step=target_step,
+                    proposed=len(json.loads(content)["queries"]),
+                    retained=len(candidates),
+                    skipped=not candidates,
+                )
+                gen_node = self.record(
+                    "generation",
+                    episode,
+                    target_step,
+                    [node],
+                    {
+                        "examples": self.base_prompt,
+                        "prefix": task_snapshot,
+                        "width": self.speculative_width,
+                        "role": "speculative_actor",
+                        "attempts": [node] if node else [],
+                        "planner": "direct",
+                        "quota_context": None,
+                        "in_flight": in_flight,
+                        "seen": seen_queries,
+                    },
+                    {"thought": "", "actions": candidates, "all_parsed_actions": candidates},
+                    branch="speculative_actor",
+                )
+                self.generations[(episode, "speculative_actor", target_step)] = gen_node
+                self.events.emit(
+                    "candidates_ready",
+                    episode=episode,
+                    step=target_step,
+                    actions=candidates,
+                    on_time=window["valid"],
+                    actor_thinking=actor_phase["thinking"],
+                    actor_step=actor_phase["step"],
+                    candidate_lifetime=self.candidate_lifetime,
+                )
+                candidates_node = self.record(
+                    "candidates",
+                    episode,
+                    target_step,
+                    [gen_node],
+                    {"boundary": boundary},
+                    {
+                        "actions": candidates,
+                        "on_time": window["valid"],
+                        "actor_thinking": actor_phase["thinking"],
+                        "actor_step": actor_phase["step"],
+                        "candidate_lifetime": self.candidate_lifetime,
+                    },
+                    branch="hypothetical",
+                )
+                if not window["valid"]:
+                    stats["late_windows"] += 1
+                    return
+                source_query = split_action(in_flight)[1] if in_flight is not None else None
+                for rank, candidate in enumerate(candidates, 1):
+                    if not window["valid"]:
+                        break
+                    await launch_candidate(
+                        window, candidate, source_query, target_step, candidates_node, rank
+                    )
+            except OptionalExpired:
+                stats["late_windows"] += 1
+                self.events.emit("optional_expired_unsent", episode=episode, step=target_step - 1)
+            except Exception as exc:
+                stats["optional_failures"] += 1
+                self.events.emit(
+                    "optional_failed",
+                    episode=episode,
+                    step=target_step - 1,
+                    failure=type(exc).__name__,
+                )
 
         async def speculate(window, old_prefix, thought, action, step, query, boundary):
             try:
@@ -419,60 +581,12 @@ class Runtime:
                 if not window["valid"]:
                     stats["late_windows"] += 1
                     return
-
-                async def launch(candidate):
-                    parsed = split_action(candidate)
-                    if parsed[0] != "search":
-                        return
-                    guessed_query = parsed[1]
-                    # Don't turn the already-running required call into a free
-                    # generic cache entry for the next step.
-                    if (
-                        guessed_query == query
-                        or guessed_query in cache
-                        or (
-                            self.candidate_lifetime == "episode"
-                            and guessed_query in requested_queries
-                        )
-                    ):
-                        stats["duplicate_candidates_suppressed"] += 1
-                        return
-                    if self.coordinator:
-
-                        def valid():
-                            return (
-                                window["valid"]
-                                and guessed_query not in cache
-                                and guessed_query not in requested_queries
-                            )
-
-                        if not await self.coordinator.admit_candidate(
-                            episode, guessed_query, valid
-                        ):
-                            return
-                        # No suspension between final validation, quota claim and
-                        # cache installation. Required work can advance while the
-                        # forecast runs and must never join an unadmitted draft.
-                        if not valid() or not self.coordinator.claim_candidate(
-                            episode, guessed_query
-                        ):
-                            return
-                    cache[guessed_query] = asyncio.create_task(
-                        self.search_call(guessed_query, episode, step + 1, True, [candidates_node])
+                for rank, candidate in enumerate(candidates, 1):
+                    if not window["valid"]:
+                        break
+                    await launch_candidate(
+                        window, candidate, query, step + 1, candidates_node, rank
                     )
-                    stats["prefetches"] += 1
-                    stats["prefetches_while_actor_thinking"] += actor_phase["thinking"]
-                    self.events.emit(
-                        "prefetch_launched",
-                        episode=episode,
-                        step=step + 1,
-                        query=guessed_query,
-                        source_step=step,
-                        actor_step=actor_phase["step"],
-                        actor_thinking=actor_phase["thinking"],
-                    )
-
-                await asyncio.gather(*(launch(candidate) for candidate in candidates))
             except OptionalExpired:
                 stats["late_windows"] += 1
                 self.events.emit("optional_expired_unsent", episode=episode, step=step)
@@ -486,6 +600,19 @@ class Runtime:
             for step in range(1, self.max_steps + 1):
                 actor_phase.update(step=step, thinking=True)
                 self.events.emit("actor_started", episode=episode, step=step)
+                if (
+                    step == 1
+                    and mode == "speculative"
+                    and self.speculation_planner == "direct"
+                    and (self.max_generation_step is None or self.max_generation_step >= 1)
+                ):
+                    initial_window = {"valid": True}
+                    windows.append(initial_window)
+                    window_tasks.append(
+                        asyncio.create_task(
+                            speculate_direct(initial_window, 1, task_prefix, None, [], previous)
+                        )
+                    )
                 thought, actions = await self.generate(
                     prefix, step, 1, "actor", episode, [previous]
                 )
@@ -547,13 +674,33 @@ class Runtime:
                             else:
                                 window = {"valid": True}
                                 windows.append(window)
-                                window_tasks.append(
-                                    asyncio.create_task(
-                                        speculate(
-                                            window, prefix, thought, action, step, value, boundary
+                                if self.speculation_planner == "direct":
+                                    window_tasks.append(
+                                        asyncio.create_task(
+                                            speculate_direct(
+                                                window,
+                                                step + 1,
+                                                task_prefix,
+                                                action,
+                                                sorted(requested_queries | set(cache)),
+                                                boundary,
+                                            )
                                         )
                                     )
-                                )
+                                else:
+                                    window_tasks.append(
+                                        asyncio.create_task(
+                                            speculate(
+                                                window,
+                                                prefix,
+                                                thought,
+                                                action,
+                                                step,
+                                                value,
+                                                boundary,
+                                            )
+                                        )
+                                    )
                         result = await required
                     self.apply_search(env, result)
                     obs, done = env.obs, False
@@ -600,6 +747,9 @@ class Runtime:
                         }
                     )
                 obs = obs.replace("\\n", "")
+                step_text = self.module.PromptTemplates.NEXT_STEP_PROMPT.format(
+                    i=step, thought=thought, action=action, obs=obs
+                )
                 trajectory.append(
                     {
                         "step": step,
@@ -610,9 +760,33 @@ class Runtime:
                         "prefetch_hit": hit,
                     }
                 )
-                prefix += self.module.PromptTemplates.NEXT_STEP_PROMPT.format(
-                    i=step, thought=thought, action=action, obs=obs
-                )
+                task_prefix += step_text
+                prefix += step_text
+                if (
+                    tool == "search"
+                    and hit
+                    and mode == "speculative"
+                    and self.speculation_planner == "direct"
+                    and step < self.max_steps
+                    and not done
+                ):
+                    if self.max_generation_step is not None and step > self.max_generation_step:
+                        stats["generation_windows_suppressed"] += 1
+                    else:
+                        window = {"valid": True}
+                        windows.append(window)
+                        window_tasks.append(
+                            asyncio.create_task(
+                                speculate_direct(
+                                    window,
+                                    step + 1,
+                                    task_prefix,
+                                    None,
+                                    sorted(requested_queries | set(cache)),
+                                    previous,
+                                )
+                            )
+                        )
                 if done:
                     break
             if env.answer is None:

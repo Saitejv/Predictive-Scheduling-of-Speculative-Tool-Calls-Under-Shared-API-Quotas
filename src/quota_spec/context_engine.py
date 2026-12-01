@@ -15,7 +15,7 @@ from .admission import AdmissionConfig, PredictiveAdmission
 from .artifacts import append_json
 from .hotpot_runtime import split_action
 from .models import AgentState, Call, KnownExecution, Observation, QueuedCall, Snapshot
-from .policies import UsageForecastReserve
+from .policies import QuotaGuard, UsageForecastReserve
 from .prediction import bounded_context
 from .quota import FixedWindowQuota
 
@@ -161,6 +161,7 @@ class ContextCoordinator:
             "current_capacity",
             "fixed_reserve",
             "usage_reserve",
+            "quota_guard",
             "history_full",
             "jev_full",
             "jev_own",
@@ -172,14 +173,20 @@ class ContextCoordinator:
         self.quota = FixedWindowQuota(capacity, window_s)
         self.history, self.forecasts, self.reserve = history, forecasts, reserve
         self.usage_reserve = UsageForecastReserve(reserve) if policy == "usage_reserve" else None
+        self.quota_guard = QuotaGuard(min_reserve=reserve) if policy == "quota_guard" else None
         self.config = AdmissionConfig(samples=samples, horizon_s=horizon_s, nonblocking=True)
         self.agents, self.versions, self.approvals = {}, {}, {}
         self.queue, self.reservations, self.executions = deque(), set(), {}
         self.condition = asyncio.Condition()
+        self._optional_event = asyncio.Event()
         self.recent_required = []
         self.expected_duration_s = 0.5
         self.max_active = 0
         self.decisions = []
+
+    def _pulse_optional(self):
+        self._optional_event.set()
+        self._optional_event = asyncio.Event()
 
     def now(self):
         return self.events.clock() - self.events.start
@@ -249,6 +256,7 @@ class ContextCoordinator:
             self.agents.pop(episode, None)
             self.versions.pop(episode, None)
             self.approvals = {k: v for k, v in self.approvals.items() if k[0] != episode}
+            self._pulse_optional()
         elif event == "episode_drained":
             self.executions = {k: v for k, v in self.executions.items() if k[0] != episode}
 
@@ -277,7 +285,7 @@ class ContextCoordinator:
             snapshot,
         )
 
-    async def admit_candidate(self, episode, query, valid):
+    async def admit_candidate(self, episode, query, valid, *, rank=1):
         if self.policy == "no_speculation":
             return False
         # Retain a ready candidate through quota resets, without occupying a
@@ -285,15 +293,23 @@ class ContextCoordinator:
         while valid() and episode in self.agents:
             if not self.queue and self.quota.remaining(self.now()) > self.reserve:
                 break
-            await asyncio.sleep(
-                min(0.05, max(0.001, self.quota.next_refill(self.now()) - self.now()))
-            )
+            waiter = self._optional_event.wait()
+            timeout = min(0.05, max(0.001, self.quota.next_refill(self.now()) - self.now()))
+            try:
+                await asyncio.wait_for(waiter, timeout=timeout)
+            except TimeoutError:
+                pass
+            if self.queue:
+                await asyncio.sleep(0)
         if not valid() or episode not in self.agents:
             return False
         admitted, reason, detail = True, "capacity", {}
         if self.usage_reserve is not None:
             admitted = self.usage_reserve.admit(self.observation(episode, query))
             reason, detail = "usage_reserve", self.usage_reserve.last_decision
+        elif self.quota_guard is not None:
+            admitted = self.quota_guard.admit(self.observation(episode, query), rank=rank)
+            reason, detail = "quota_guard", dict(self.quota_guard.last_decision)
         if self.policy in {"jev_full", "jev_own", "history_full"}:
             admitted = False
             for _ in range(2):
@@ -361,7 +377,7 @@ class ContextCoordinator:
         self.events.emit("admission_decided", **row)
         return admitted
 
-    def claim_candidate(self, episode, query):
+    def claim_candidate(self, episode, query, *, rank=1):
         now = self.now()
         remaining = self.quota.remaining(now)
         approval = self.approvals.pop((episode, query), None)
@@ -388,6 +404,13 @@ class ContextCoordinator:
                 "admission_claim_rejected", episode=episode, query=query, reason="usage_reserve"
             )
             return False
+        if self.quota_guard is not None and not self.quota_guard.admit(
+            self.observation(episode, query, now=now), rank=rank
+        ):
+            self.events.emit(
+                "admission_claim_rejected", episode=episode, query=query, reason="quota_guard"
+            )
+            return False
         if not self.quota.consume(now):
             return False
         self.reservations.add((episode, query))
@@ -404,13 +427,19 @@ class ContextCoordinator:
     async def acquire_required(self, episode, query):
         ticket = (episode, query, self.now(), object())
         self.queue.append(ticket)
+        waited = False
         try:
             async with self.condition:
                 while True:
                     now = self.now()
                     if self.queue[0] is ticket and self.quota.consume(now):
                         self.queue.popleft()
+                        wait_s = now - ticket[2] if waited else 0.0
+                        if self.quota_guard is not None and waited and wait_s > 0:
+                            self.quota_guard.observe_wait(wait_s)
                         self.condition.notify_all()
+                        if not self.queue:
+                            self._pulse_optional()
                         self.events.emit(
                             "quota_claimed",
                             episode=episode,
@@ -418,9 +447,10 @@ class ContextCoordinator:
                             speculative=False,
                             window_index=self.quota.window_index,
                             remaining=self.quota.remaining(now),
-                            wait_s=now - ticket[2],
+                            wait_s=wait_s,
                         )
                         return
+                    waited = True
                     try:
                         await asyncio.wait_for(
                             self.condition.wait(),
@@ -433,6 +463,8 @@ class ContextCoordinator:
                 self.queue.remove(ticket)
                 async with self.condition:
                     self.condition.notify_all()
+                    if not self.queue:
+                        self._pulse_optional()
 
 
 class SharedSearch:

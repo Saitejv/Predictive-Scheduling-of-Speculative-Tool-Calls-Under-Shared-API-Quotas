@@ -38,6 +38,7 @@ class LiveChat:
         reserve_unknown_cost=False,
         optional_allowed=None,
         actor_seed=None,
+        supported_parameters=None,
     ):
         self.client, self.key, self.prices = client, key, prices
         self.output, self.events = output, events
@@ -47,6 +48,7 @@ class LiveChat:
         self.reserve_unknown_cost = reserve_unknown_cost
         self.optional_allowed = optional_allowed
         self.actor_seed = actor_seed
+        self.supported_parameters = supported_parameters or {}
         self.lock, self.semaphore = asyncio.Lock(), asyncio.Semaphore(4)
         # Leave one of the four serving slots available to authoritative work.
         # Waiting optional calls must not acquire a global slot first.
@@ -99,9 +101,34 @@ class LiveChat:
                 int.from_bytes(hashlib.sha256(identity.encode()).digest()[:4], "big") & 0x7FFFFFFF
             )
         if role == "speculative_actor":
-            from .quota_speculation import MARKER, response_format
+            from .quota_speculation import DIRECT_MARKER, DIRECT_SEPARATOR, MARKER, response_format
 
-            if MARKER in prompt:
+            if prompt.startswith(DIRECT_MARKER + "\n") and DIRECT_SEPARATOR in prompt:
+                system_content, user_content = prompt.split(DIRECT_SEPARATOR, 1)
+                payload["messages"] = [
+                    {"role": "system", "content": system_content},
+                    {"role": "user", "content": user_content},
+                ]
+                payload["temperature"] = 0.0
+                payload["top_p"] = 1.0
+                payload["max_tokens"] = 64
+                payload.pop("frequency_penalty")
+                payload.pop("presence_penalty")
+                max_items = (
+                    1
+                    if "propose up to 1 distinct" in user_content
+                    else 2
+                    if "propose up to 2 distinct" in user_content
+                    else 3
+                )
+                payload["response_format"] = response_format(max_items)
+                payload["provider"] = {"require_parameters": True}
+                params = self.supported_parameters.get(model)
+                if (params is not None and "reasoning" in params) or (
+                    params is None and model.startswith("google/gemini-2.5")
+                ):
+                    payload["reasoning"] = {"effort": "none"}
+            elif MARKER in prompt:
                 # Gemini does not support these legacy zero-valued penalties.
                 # require_parameters would reject an otherwise valid schema request.
                 payload.pop("frequency_penalty")

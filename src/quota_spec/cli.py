@@ -7,7 +7,13 @@ from pathlib import Path
 
 from .admission import AdmissionConfig, PredictiveAdmission
 from .models import load_tasks
-from .policies import CurrentCapacity, FixedReserve, NoSpeculation, UsageForecastReserve
+from .policies import (
+    CurrentCapacity,
+    FixedReserve,
+    NoSpeculation,
+    QuotaGuard,
+    UsageForecastReserve,
+)
 from .prediction import HistoryPredictor
 from .provenance import git_state
 from .replay import Replay, offline_reference
@@ -77,6 +83,7 @@ def main() -> None:
             "current_capacity": CurrentCapacity(),
             "fixed_reserve": FixedReserve(args.reserve),
             "usage_forecast": UsageForecastReserve(),
+            "quota_guard": QuotaGuard(),
         }
         admission = AdmissionConfig(
             args.samples, args.horizon_s, args.max_calls, args.epsilon, args.overhead_s, args.seed

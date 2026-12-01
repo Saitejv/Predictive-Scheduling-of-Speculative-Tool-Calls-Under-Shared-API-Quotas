@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "episodes": 12,
+  "state_transitions": 53,
+  "authoritative_prompts": 53,
+  "forecast_observed_contexts_checked": 0,
+  "speculation_planner_contexts_checked": 0,
+  "quota_claims": 41,
+  "quota_windows": {
+    "0": 6,
+    "1": 6,
+    "2": 6,
+    "3": 6,
+    "4": 6,
+    "5": 6,
+    "6": 5
+  },
+  "required_fifo_valid": true,
+  "required_priority_valid": true,
+  "inference": {
+    "requests": 53,
+    "failures": 0,
+    "cancelled": 0,
+    "input_tokens": 124223,
+    "known_input_tokens": 124223,
+    "unknown_input_tokens_requests": 0,
+    "output_tokens": 4578,
+    "known_output_tokens": 4578,
+    "unknown_output_tokens_requests": 0,
+    "cost_usd": 0.02972091,
+    "known_cost_usd": 0.02972091,
+    "unknown_cost_usd_requests": 0
+  },
+  "forecasts": {
+    "requests": 0,
+    "failures": 0,
+    "cancelled": 0,
+    "input_tokens": 0,
+    "known_input_tokens": 0,
+    "unknown_input_tokens_requests": 0,
+    "output_tokens": 0,
+    "known_output_tokens": 0,
+    "unknown_output_tokens_requests": 0,
+    "cost_usd": 0,
+    "known_cost_usd": 0,
+    "unknown_cost_usd_requests": 0
+  },
+  "total_known_cost_usd": 0.02972091,
+  "limitations": "Audits observed trajectories and exposed state; does not establish counterfactual speedup or predictor calibration."
+}

@@ -3,9 +3,11 @@
 import json
 
 MARKER = "SPECULATIVE SEARCH PLANNER (optional branch only)"
+DIRECT_MARKER = "DIRECT SPECULATIVE ACTION PLANNER (optional branch only)"
+DIRECT_SEPARATOR = "\n---\n"
 
 
-def response_format():
+def response_format(max_items=3):
     return {
         "type": "json_schema",
         "json_schema": {
@@ -14,13 +16,46 @@ def response_format():
             "schema": {
                 "type": "object",
                 "properties": {
-                    "queries": {"type": "array", "maxItems": 3, "items": {"type": "string"}}
+                    "queries": {
+                        "type": "array",
+                        "maxItems": max_items,
+                        "items": {"type": "string"},
+                    }
                 },
                 "required": ["queries"],
                 "additionalProperties": False,
             },
         },
     }
+
+
+def direct_prompt(examples, prefix, step, width, in_flight, seen):
+    header = (
+        DIRECT_MARKER
+        + "\nYou predict exact Wikipedia Search[title] queries for a slower ReAct QA agent. "
+        "Study the concise Wikipedia article title conventions in these examples:\n"
+        + examples
+        + "\nIf an entity is already named in the question or context, preserve its exact "
+        "spelling and capitalization; otherwise predict concise canonical Wikipedia article "
+        'titles (never keyword phrases like "X cast" or "X awards"). Never repeat already '
+        "searched or prefetched queries. "
+        'Return ONLY JSON: {"queries":["exact title"]}, or {"queries":[]} if unsure or done.'
+        + DIRECT_SEPARATOR
+    )
+    active = (
+        f"In-flight Action {step - 1}: {in_flight}\n"
+        if in_flight is not None
+        else "Initial planning before Step 1 action.\n"
+    )
+    return (
+        header
+        + prefix
+        + active
+        + "Already searched or prefetched (do not repeat): "
+        + json.dumps(seen, sort_keys=True, separators=(",", ":"))
+        + f"\nFor upcoming search step {step}+, propose up to {width} distinct "
+        "exact Wikipedia article titles ordered by likelihood."
+    )
 
 
 def planner_prompt(prefix, step, width, quota=None):

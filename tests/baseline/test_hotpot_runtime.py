@@ -113,6 +113,59 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(summary["live_execution"])
         self.assertEqual(summary["paired"]["identical_action_pairs"], 1)
 
+    async def test_direct_planner_skips_observation_speculator_and_launches_rank_order(self):
+        from quota_spec.context_engine import ContextCoordinator, SharedSearch
+        from quota_spec.multi_agent import ObservedEvents
+
+        roles = []
+        admit_ranks = []
+
+        class DirectOrderChat(MockChat):
+            async def call(self, prompt, role, episode, step):
+                roles.append(role)
+                if role == "speculative_actor":
+                    return json.dumps(
+                        {"queries": ["Mock second", "Mock other"] if step == 1 else []}
+                    )
+                if role == "actor":
+                    await asyncio.sleep(0.015)
+                return await super().call(prompt, role, episode, step)
+
+        events = ObservedEvents()
+        coordinator = ContextCoordinator(events, capacity=12, window_s=3, policy="quota_guard")
+        events.coordinator = coordinator
+        orig_admit = coordinator.admit_candidate
+
+        async def tracked_admit(episode, query, valid, *, rank=1):
+            admit_ranks.append((query, rank))
+            return await orig_admit(episode, query, valid, rank=rank)
+
+        coordinator.admit_candidate = tracked_admit
+        runtime = Runtime(
+            self.module,
+            DirectOrderChat(),
+            SharedSearch(MockSearch(events), coordinator),
+            events,
+            "Examples\n",
+            coordinator=coordinator,
+            speculative_width=2,
+            speculation_planner="direct",
+        )
+        with (
+            patch.object(
+                socket.socket, "connect", side_effect=AssertionError("Unexpected network")
+            ),
+            patch.object(
+                socket.socket, "connect_ex", side_effect=AssertionError("Unexpected network")
+            ),
+        ):
+            result = await runtime.episode(1, "Fixture?", "mock answer", "speculative", "mock")
+        self.assertIsNone(result["failure"])
+        self.assertEqual(roles.count("observation_speculator"), 0)
+        self.assertGreater(roles.count("speculative_actor"), 0)
+        self.assertGreaterEqual(result["cache_hits"], 1)
+        self.assertEqual(admit_ranks[:2], [("Mock second", 1), ("Mock other", 2)])
+
     async def test_quota_context_only_reaches_speculative_actor_and_allows_skip(self):
         from quota_spec.context_engine import ContextCoordinator
         from quota_spec.quota_speculation import MARKER

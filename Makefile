@@ -13,9 +13,11 @@ CAPTURE_INTERVAL_S ?= 1.1
 AGENTS ?= 4
 CAPACITY ?= 12
 WINDOW_S ?= 3
-POLICY ?= usage_reserve
+POLICY ?= quota_guard
+SPECULATION_PLANNER ?= direct
+WIDTH ?= 2
 GENERATION_STEP_BUDGET ?= 4
-MULTI_AGENT_ARGS = --policy $(POLICY) --capacity $(CAPACITY) --window-s $(WINDOW_S) $(if $(GENERATION_STEP_BUDGET),--generation-step-budget $(GENERATION_STEP_BUDGET))
+MULTI_AGENT_ARGS = --policy $(POLICY) --speculation-planner $(SPECULATION_PLANNER) --width $(WIDTH) --capacity $(CAPACITY) --window-s $(WINDOW_S) $(if $(GENERATION_STEP_BUDGET),--generation-step-budget $(GENERATION_STEP_BUDGET))
 FORECAST_MAX_USD ?= .10
 PAID_SOURCE ?= results/hotpot-live-audit/source-snapshot
 

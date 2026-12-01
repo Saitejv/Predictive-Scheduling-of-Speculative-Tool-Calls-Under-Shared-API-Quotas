@@ -1,5 +1,14 @@
 # Current handoff
 
+November 30 update. `Makefile` defaults now use `POLICY=quota_guard`,
+`SPECULATION_PLANNER=direct`, `WIDTH=2`, `WINDOW_S=3`, and
+`GENERATION_STEP_BUDGET=4` — eliminating future-demand prediction (`0` Jev /
+forecast calls) while improving live OpenRouter latency across uncontended (`4w
+C=12/3s`), tight (`4w C=6/4s`), and high-concurrency (`8w C=12/3s`) regimes.
+See the [submission setup and run guide](README.md) and
+[Nov 30 report](docs/DIRECT_QUOTA_GUARD_2026-11-30.md). Live HotpotQA runs on
+`main` used offsets `346..389`; next unused offset is `390`.
+
 November 29 update. The multi-agent Make targets now default to recent-usage
 admission, four workers, 12 Searches per 3 seconds and a step-4 generation
 cutoff. See the [submission setup and run guide](README.md) and

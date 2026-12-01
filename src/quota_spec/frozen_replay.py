@@ -7,6 +7,7 @@ model or network calls. Candidate identity includes task, boundary and rank.
 import argparse
 import hashlib
 import heapq
+import inspect
 import json
 import math
 import random
@@ -170,6 +171,8 @@ class FrozenReplay:
         These are privileged oracle-analysis inputs, not observed model context.
         """
         policy = policy or NoSpeculation()
+        accepts_rank = "rank" in inspect.signature(policy.admit).parameters
+        observe_wait = getattr(policy, "observe_wait", None)
         speculation = forced is not None or not isinstance(policy, NoSpeculation)
         quota = FixedWindowQuota(self.capacity, self.window_s)
         heap, serial, events = [], 0, []
@@ -353,6 +356,8 @@ class FrozenReplay:
                 wait = now - ready
                 waits.append(wait)
                 agent_waits[tid] += wait
+                if observe_wait is not None and wait > 0:
+                    observe_wait(wait)
                 execution = start(tid, row["query"], row["tool_duration_s"], False, index)
                 execution["waiters"].append((tid, index))
                 phases[tid], since[tid] = "running", now
@@ -430,7 +435,14 @@ class FrozenReplay:
                 overhead, details = 0.0, {"offline_forced": True}
             else:
                 state = observed(tid, index, candidate)
-                admitted = bool(eligible and policy.admit(state))
+                admitted = bool(
+                    eligible
+                    and (
+                        policy.admit(state, rank=candidate["rank"])
+                        if accepts_rank
+                        else policy.admit(state)
+                    )
+                )
                 overhead = float(getattr(policy, "overhead_s", 0.0)) if eligible else 0.0
                 details = dict(getattr(policy, "last_decision", {})) if eligible else {}
             if not math.isfinite(overhead) or overhead < 0:

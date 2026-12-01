@@ -57,3 +57,117 @@ class UsageForecastReserve:
         reserve = max(self.minimum, math.ceil(rate * remaining_s))
         self.last_decision = {"forecast_reserve": reserve}
         return state.queued_required == 0 and state.quota_remaining > reserve
+
+
+class QuotaGuard:
+    """Non-predictive shared-quota admission via instantaneous slack and observed contention.
+
+    Avoids workload demand forecasting: reserves capacity for active reachable peers
+    over the remaining fraction of the current refill window, applies AIMD backoff on
+    observed quota saturation or required-queue stalls, and enforces an extra margin
+    for secondary candidate ranks.
+    """
+
+    def __init__(self, min_reserve: int = 0):
+        if isinstance(min_reserve, bool) or not isinstance(min_reserve, int) or min_reserve < 0:
+            raise ValueError("min_reserve must be a nonnegative integer")
+        self.min_reserve = min_reserve
+        self.pressure = 1.0
+        self.last_window: int | None = None
+        self.saw_saturation = False
+        self.spec_in_window = 0
+        self.last_decision: dict = {}
+
+    def observe_wait(self, wait_s: float) -> None:
+        """Record an observed required-call quota wait in the active window."""
+        if wait_s >= 0.001:
+            self.saw_saturation = True
+
+    def admit(self, state: Observation, *, rank: int = 1) -> bool:
+        import math
+
+        from .quota import FixedWindowQuota
+
+        snap = state.snapshot
+        if snap is None or state.queued_required > 0 or state.quota_remaining < 1:
+            self.last_decision = {}
+            return False
+        quota = FixedWindowQuota(snap.capacity, snap.window_s)
+        quota._advance(state.now_s)
+        widx = quota.window_index
+        if self.last_window is None:
+            self.last_window = widx
+        elif widx > self.last_window:
+            if self.saw_saturation:
+                self.pressure = min(
+                    float(snap.capacity), max(self.pressure + 0.5, self.pressure * 1.5)
+                )
+            elif self.spec_in_window > 0:
+                self.pressure = max(0.5, self.pressure - 0.25)
+            self.last_window = widx
+            self.saw_saturation = False
+            self.spec_in_window = 0
+
+        next_refill = quota.next_refill(state.now_s)
+        rem_s = next_refill - state.now_s
+        f_rem = rem_s / snap.window_s
+
+        latest_finish: dict[str, float] = {}
+        for execution in snap.executions:
+            if execution.finish_s > latest_finish.get(execution.task_id, 0.0):
+                latest_finish[execution.task_id] = execution.finish_s
+
+        reachable_peers = 0
+        reachable_all = 0
+        for agent in snap.agents:
+            can_reach = (
+                agent.phase != "running"
+                or latest_finish.get(agent.task_id, state.now_s) < next_refill
+            )
+            if can_reach:
+                reachable_all += 1
+                if agent.task_id != state.task_id:
+                    reachable_peers += 1
+
+        if not any(agent.task_id != state.task_id for agent in snap.agents):
+            ok = state.quota_remaining > self.min_reserve
+            if ok:
+                self.spec_in_window += 1
+            self.last_decision = {
+                "reserve": self.min_reserve,
+                "pressure": self.pressure,
+                "rank": rank,
+            }
+            return ok
+
+        win_start = widx * snap.window_s
+        refill_burst = sum(1 for t in snap.recent_required_s if win_start <= t <= win_start + 0.05)
+        active_workers = len(snap.agents)
+        if refill_burst >= max(2, min(snap.capacity, active_workers)) or (
+            state.quota_remaining <= 1 and f_rem > 0.15
+        ):
+            self.saw_saturation = True
+
+        active_pressure = max(self.pressure, 2.0) if self.saw_saturation else self.pressure
+        peer_reserve = math.ceil(reachable_peers * f_rem * active_pressure)
+        active_floor = min(snap.capacity - 1, reachable_all) if f_rem > 0.2 else 0
+        pace_reserve = (
+            math.floor(snap.capacity * f_rem) if (self.saw_saturation or self.pressure > 1.0) else 0
+        )
+        min_guard = self.min_reserve
+        if active_pressure >= 2.0:
+            min_guard = max(min_guard, min(snap.capacity, reachable_peers))
+        reserve = max(min_guard, active_floor, peer_reserve, pace_reserve)
+        rank_margin = 0 if rank <= 1 else max(2, snap.capacity // 4) * (rank - 1)
+        ok = state.quota_remaining > reserve + rank_margin
+        if ok:
+            self.spec_in_window += 1
+        self.last_decision = {
+            "reserve": reserve,
+            "rank_margin": rank_margin,
+            "pressure": round(active_pressure, 3),
+            "f_rem": round(f_rem, 4),
+            "reachable_peers": reachable_peers,
+            "saturated": self.saw_saturation,
+        }
+        return ok
