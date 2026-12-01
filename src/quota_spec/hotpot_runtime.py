@@ -205,9 +205,20 @@ class Runtime:
         ):
             raise ValueError("Generation step budget must be a nonnegative integer")
         self.max_generation_step = max_generation_step
-        if speculation_planner not in ("legacy", "blind", "quota", "team", "quota_team", "direct"):
+        if speculation_planner not in (
+            "legacy",
+            "blind",
+            "quota",
+            "team",
+            "quota_team",
+            "direct",
+            "direct_quota",
+        ):
             raise ValueError("Unknown speculation planner")
-        if speculation_planner in ("quota", "team", "quota_team") and coordinator is None:
+        if (
+            speculation_planner in ("quota", "team", "quota_team", "direct_quota")
+            and coordinator is None
+        ):
             raise ValueError("Quota planner requires the shared coordinator")
         self.speculation_planner = speculation_planner
 
@@ -434,22 +445,39 @@ class Runtime:
             window, target_step, target_width, task_snapshot, in_flight, seen_queries, boundary
         ):
             try:
-                from .quota_speculation import direct_prompt, parse_queries
+                from .quota_speculation import direct_prompt, direct_quota_prompt, parse_queries
 
-                prompt = direct_prompt(
-                    self.direct_examples,
-                    task_snapshot,
-                    target_step,
-                    target_width,
-                    in_flight,
-                    seen_queries,
+                quota_context = (
+                    self.coordinator.simplified_quota_context(episode)
+                    if self.speculation_planner == "direct_quota"
+                    else None
+                )
+                prompt = (
+                    direct_quota_prompt(
+                        self.direct_examples,
+                        task_snapshot,
+                        target_step,
+                        target_width,
+                        in_flight,
+                        seen_queries,
+                        quota_context,
+                    )
+                    if self.speculation_planner == "direct_quota"
+                    else direct_prompt(
+                        self.direct_examples,
+                        task_snapshot,
+                        target_step,
+                        target_width,
+                        in_flight,
+                        seen_queries,
+                    )
                 )
                 self.events.emit(
                     "speculation_planner_context",
                     episode=episode,
                     step=target_step,
-                    planner="direct",
-                    quota=None,
+                    planner=self.speculation_planner,
+                    quota=quota_context,
                 )
                 content, node = await self.model(
                     prompt, "speculative_actor", episode, target_step, [boundary]
@@ -474,8 +502,8 @@ class Runtime:
                         "width": target_width,
                         "role": "speculative_actor",
                         "attempts": [node] if node else [],
-                        "planner": "direct",
-                        "quota_context": None,
+                        "planner": self.speculation_planner,
+                        "quota_context": quota_context,
                         "in_flight": in_flight,
                         "seen": seen_queries,
                     },
@@ -633,10 +661,11 @@ class Runtime:
             )
 
         try:
+            direct_mode = self.speculation_planner in ("direct", "direct_quota")
             for step in range(1, self.max_steps + 1):
                 actor_phase.update(step=step, thinking=True)
                 self.events.emit("actor_started", episode=episode, step=step)
-                if step == 1 and mode == "speculative" and self.speculation_planner == "direct":
+                if step == 1 and mode == "speculative" and direct_mode:
                     schedule_direct(1, task_prefix, None, [], previous)
                 thought, actions = await self.generate(
                     prefix, step, 1, "actor", episode, [previous]
@@ -691,7 +720,7 @@ class Runtime:
                             self.search_call(value, episode, step, False, [boundary])
                         )
                         if mode == "speculative" and step < self.max_steps:
-                            if self.speculation_planner == "direct":
+                            if direct_mode:
                                 schedule_direct(
                                     step + 1,
                                     task_prefix,
@@ -785,7 +814,7 @@ class Runtime:
                     tool == "search"
                     and hit
                     and mode == "speculative"
-                    and self.speculation_planner == "direct"
+                    and direct_mode
                     and step < self.max_steps
                     and not done
                 ):

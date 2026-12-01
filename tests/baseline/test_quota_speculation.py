@@ -83,3 +83,53 @@ def planner_prompt(prefix, step, width, quota):
                 frozen("Examples\n", "Question: Q?\n", 2, 2, in_flight, ["SuperMansion"]),
                 built,
             )
+
+    def test_direct_quota_prompt_is_auditable_across_contention_tiers(self):
+        from pathlib import Path
+
+        import quota_spec.quota_speculation as module
+        from quota_spec.live_context_audit import frozen_prompt_builder
+        from quota_spec.quota_speculation import (
+            DIRECT_MARKER,
+            DIRECT_SEPARATOR,
+            direct_quota_prompt,
+        )
+
+        _, frozen = frozen_prompt_builder(
+            Path(module.__file__).read_text(),
+            function_name="direct_quota_prompt",
+            marker_name="DIRECT_MARKER",
+            param_names=("examples", "prefix", "step", "width", "in_flight", "seen", "quota"),
+        )
+        for contention in ("low", "moderate", "high"):
+            quota = {
+                "remaining": 3,
+                "capacity": 12,
+                "refill_s": 1.5,
+                "other_workers": 3,
+                "contention": contention,
+            }
+            built = direct_quota_prompt(
+                "Examples\n",
+                "Question: Q?\n",
+                2,
+                2,
+                "Search[SuperMansion]",
+                ["SuperMansion"],
+                quota,
+            )
+            self.assertTrue(built.startswith(DIRECT_MARKER + "\n"))
+            self.assertIn(DIRECT_SEPARATOR, built)
+            self.assertIn(f"contention={contention}", built)
+            self.assertEqual(
+                frozen(
+                    "Examples\n",
+                    "Question: Q?\n",
+                    2,
+                    2,
+                    "Search[SuperMansion]",
+                    ["SuperMansion"],
+                    quota,
+                ),
+                built,
+            )

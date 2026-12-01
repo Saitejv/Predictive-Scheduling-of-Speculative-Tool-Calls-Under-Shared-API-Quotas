@@ -1,5 +1,15 @@
 # Current handoff
 
+December 1 update. `Makefile` defaults now use `ACTOR=openai/gpt-4.1-mini`,
+`DRAFT_ACTOR=google/gemini-2.5-flash-lite`, `POLICY=quota_guard`,
+`SPECULATION_PLANNER=direct_quota`, `WIDTH=2`, `WINDOW_S=3`, and
+`GENERATION_STEP_BUDGET=4`. `direct_quota` gives the draft LM simplified
+non-predictive quota/contention state (`remaining/capacity`, `refill_s`,
+`other_workers`, `contention`), lifting `8w C=12/3s` cache-hit precision to
+`81.0%` (`17/21`, `-11.3%` mean / `-8.2%` batch vs `no_speculation`). See
+[Dec 1 report](docs/DIRECT_QUOTA_GUARD_2026-12-01.md). Live HotpotQA runs on
+`main` used offsets `346..481`; next unused offset is `482`.
+
 November 30 update. `Makefile` defaults now use `POLICY=quota_guard`,
 `SPECULATION_PLANNER=direct`, `DRAFT_ACTOR=google/gemini-2.5-flash-lite`,
 `WIDTH=2`, `WINDOW_S=3`, and `GENERATION_STEP_BUDGET=4` — eliminating

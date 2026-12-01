@@ -57,11 +57,19 @@ def frozen_prompt_builder(
         if isinstance(node, ast.IfExp):
             return evaluate(node.body if evaluate(node.test, values) else node.orelse, values)
         if (
+            isinstance(node, ast.Subscript)
+            and isinstance(node.slice, ast.Constant)
+            and isinstance(node.slice.value, str)
+        ):
+            return evaluate(node.value, values)[node.slice.value]
+        if (
             isinstance(node, ast.Compare)
             and len(node.ops) == 1
-            and isinstance(node.ops[0], ast.IsNot)
+            and isinstance(node.ops[0], (ast.IsNot, ast.Eq))
         ):
-            return evaluate(node.left, values) is not evaluate(node.comparators[0], values)
+            left = evaluate(node.left, values)
+            right = evaluate(node.comparators[0], values)
+            return left is not right if isinstance(node.ops[0], ast.IsNot) else left == right
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
@@ -157,12 +165,18 @@ def audit(root):
             "quota_speculation.py"
         ):
             raise ValueError("Frozen quota planner source hash mismatch")
-        if planner_mode == "direct":
+        if planner_mode in ("direct", "direct_quota"):
+            fn_name = "direct_quota_prompt" if planner_mode == "direct_quota" else "direct_prompt"
+            params = (
+                ("examples", "prefix", "step", "width", "in_flight", "seen", "quota")
+                if planner_mode == "direct_quota"
+                else ("examples", "prefix", "step", "width", "in_flight", "seen")
+            )
             MARKER, prompt_builder = frozen_prompt_builder(
                 frozen_source,
-                function_name="direct_prompt",
+                function_name=fn_name,
                 marker_name="DIRECT_MARKER",
-                param_names=("examples", "prefix", "step", "width", "in_flight", "seen"),
+                param_names=params,
             )
         else:
             MARKER, prompt_builder = frozen_prompt_builder(frozen_source)
@@ -223,6 +237,33 @@ def audit(root):
                 if event["planner"] in ("blind", "direct"):
                     if context is not None:
                         raise ValueError("Blind/direct planner received quota state")
+                    continue
+                if event["planner"] == "direct_quota":
+                    expected_keys = {
+                        "remaining",
+                        "capacity",
+                        "refill_s",
+                        "other_workers",
+                        "contention",
+                    }
+                    if not isinstance(context, dict) or set(context) != expected_keys:
+                        raise ValueError("Unexpected field in simplified quota context")
+                    window = math.floor(event["time_s"] / config["window_s"])
+                    expected_rem = config["capacity"] - counts[window]
+                    if (
+                        context["capacity"] != config["capacity"]
+                        or (
+                            event["time_s"] - window * config["window_s"] > 1e-3
+                            and context["remaining"] != expected_rem
+                        )
+                        or not 0 <= context["remaining"] <= config["capacity"]
+                        or context["other_workers"] != len(active - {event["episode"]})
+                        or not 0.0 <= context["refill_s"] <= config["window_s"]
+                        or context["contention"] not in ("low", "moderate", "high")
+                    ):
+                        raise ValueError(
+                            "Simplified planner quota context differs from observed state"
+                        )
                     continue
                 window = math.floor(context["observed_at_s"] / config["window_s"])
                 if (
@@ -303,6 +344,16 @@ def audit(root):
             attempt = store.by_id[data["attempts"][-1]]
             expected = (
                 prompt_builder(
+                    data["examples"],
+                    data["prefix"],
+                    node["step"],
+                    data["width"],
+                    data["in_flight"],
+                    data["seen"],
+                    context,
+                )
+                if planner_mode == "direct_quota"
+                else prompt_builder(
                     data["examples"],
                     data["prefix"],
                     node["step"],

@@ -1,5 +1,20 @@
 # Current implementation status
 
+**December 1: simplified LM quota/contention context (`direct_quota`) + `QuotaGuard`.**
+Added `--speculation-planner direct_quota` (`ContextCoordinator.simplified_quota_context`,
+`quota_speculation.direct_quota_prompt`, and full `live_context_audit.py` support)
+giving the fast draft LM a non-predictive 1-line budget & contention summary
+(`remaining/capacity`, `refill_s`, `other_workers`, `contention=low|moderate|high`),
+and updated default OpenRouter actor to `openai/gpt-4.1-mini` (`google/gemini-2.5-flash`
+was removed from OpenRouter `/models`). Across three 5-arm OpenRouter matrices
+(`4w C=12/3s`, `4w C=6/4s`, `8w C=12/3s`, `failures=0`, all audits passing),
+`direct_quota` consistently lifted hit precision (`48.3%->55.6%`, `34.4%->41.4%`,
+`64.9%->69.4%` unguarded; up to **`81.0%`** (`17/21`, `6` unused, `0.000s` wait,
+`-11.3%` mean, `-8.2%` batch) at `8w C=12/3s` under `quota_guard + direct_quota`).
+Make defaults now use `ACTOR=openai/gpt-4.1-mini`,
+`DRAFT_ACTOR=google/gemini-2.5-flash-lite`, `POLICY=quota_guard`,
+`SPECULATION_PLANNER=direct_quota`, `WIDTH=2`. See [the Dec 1 report](DIRECT_QUOTA_GUARD_2026-12-01.md).
+
 **November 30: direct speculation + non-predictive `QuotaGuard` live improvements.**
 Replaced two-call legacy speculation (`observation_speculator` +
 `speculative_actor`) with single-call structured `direct` speculation

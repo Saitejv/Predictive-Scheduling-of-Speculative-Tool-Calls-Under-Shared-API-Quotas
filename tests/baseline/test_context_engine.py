@@ -167,6 +167,45 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(ValueError, "Blind/direct planner"):
                 context_audit(root)
 
+    async def test_direct_quota_planner_passes_audit_and_rejects_tampered_remaining(self):
+        from quota_spec.live_context_audit import audit as context_audit
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "run"
+            args = parser().parse_args(
+                [
+                    "--backend",
+                    "mock",
+                    "--agents",
+                    "2",
+                    "--count",
+                    "2",
+                    "--policy",
+                    "quota_guard",
+                    "--speculation-planner",
+                    "direct_quota",
+                    "--width",
+                    "2",
+                    "--capacity",
+                    "12",
+                    "--window-s",
+                    "3",
+                    "--output",
+                    str(root),
+                ]
+            )
+            with patch.object(socket.socket, "connect", side_effect=AssertionError("Network")):
+                result = await run(args)
+                checked = context_audit(root)
+            self.assertEqual(result["optional_failures"], 0)
+            self.assertGreater(checked["speculation_planner_contexts_checked"], 0)
+            events = [json.loads(s) for s in (root / "events.jsonl").read_text().splitlines()]
+            changed = next(e for e in events if e["event"] == "speculation_planner_context")
+            changed["quota"]["remaining"] = 99
+            (root / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+            with self.assertRaisesRegex(ValueError, "Simplified planner quota context"):
+                context_audit(root)
+
     async def test_usage_reserve_rechecks_new_demand_before_claim(self):
         now = 0.0
         events = ObservedEvents(clock=lambda: now)

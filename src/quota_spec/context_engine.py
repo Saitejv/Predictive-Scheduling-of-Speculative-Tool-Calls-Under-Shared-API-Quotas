@@ -212,6 +212,35 @@ class ContextCoordinator:
         )
         return query_planner_context(state, include_peers=include_peers)
 
+    def simplified_quota_context(self, episode):
+        """Concise instantaneous budget and contention state for direct planners."""
+        now = self.now()
+        window_index = int(now // self.quota.window_s)
+        remaining = self.quota.remaining(now)
+        refill_s = round(max(0.0, (window_index + 1) * self.quota.window_s - now), 1)
+        other_workers = sum(1 for eid in self.agents if eid != episode)
+        queued_required = len(self.queue)
+        pressure = self.quota_guard.pressure if self.quota_guard is not None else 1.0
+        saturated = self.quota_guard.saw_saturation if self.quota_guard is not None else False
+        if (
+            queued_required > 0
+            or saturated
+            or pressure >= 1.5
+            or (other_workers > 0 and remaining <= max(2, other_workers))
+        ):
+            contention = "high"
+        elif other_workers > 0 and remaining <= max(4, 2 * other_workers):
+            contention = "moderate"
+        else:
+            contention = "low"
+        return {
+            "remaining": remaining,
+            "capacity": self.quota.capacity,
+            "refill_s": refill_s,
+            "other_workers": other_workers,
+            "contention": contention,
+        }
+
     def update(self, episode, **fields):
         if episode in self.agents:
             self.agents[episode] = replace(self.agents[episode], observed_at_s=self.now(), **fields)

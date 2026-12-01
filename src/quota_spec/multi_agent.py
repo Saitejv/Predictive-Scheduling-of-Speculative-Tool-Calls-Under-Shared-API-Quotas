@@ -104,7 +104,10 @@ async def run(args):
         raise ValueError("Invalid reserve or forecast request limit")
     if args.optional_slots is not None and args.optional_slots < 1:
         raise ValueError("Use at least one optional inference slot")
-    if args.speculation_planner not in ("legacy", "direct") and args.policy != "current_capacity":
+    if (
+        args.speculation_planner not in ("legacy", "direct", "direct_quota")
+        and args.policy != "current_capacity"
+    ):
         raise ValueError("Direct quota-prompt planners replace Jev: use --policy current_capacity")
     if not 1 <= args.forecast_workers <= 64:
         raise ValueError("Use 1..64 forecast workers")
@@ -455,7 +458,7 @@ def parser():
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--count", type=int, default=8)
     p.add_argument("--offset", type=int, default=50)
-    p.add_argument("--actor", default="google/gemini-2.5-flash")
+    p.add_argument("--actor", default="openai/gpt-4.1-mini")
     p.add_argument(
         "--actor-seed",
         type=int,
@@ -484,9 +487,9 @@ def parser():
     p.add_argument("--generation-step-budget", type=int, default=None)
     p.add_argument(
         "--speculation-planner",
-        choices=("legacy", "blind", "quota", "team", "quota_team", "direct"),
+        choices=("legacy", "blind", "quota", "team", "quota_team", "direct", "direct_quota"),
         default="legacy",
-        help="Optional Search planner: direct skips observation prediction for fast single-call speculation; quota/quota_team include scheduler context in the prompt.",
+        help="Optional Search planner: direct/direct_quota skip observation prediction for fast single-call speculation; direct_quota passes simplified quota/contention state to the speculator.",
     )
     p.add_argument(
         "--optional-slots",

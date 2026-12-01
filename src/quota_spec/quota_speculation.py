@@ -29,19 +29,21 @@ def response_format(max_items=3):
     }
 
 
+DIRECT_RULES = (
+    "\nYou predict exact Wikipedia Search[title] queries for a slower ReAct QA agent. "
+    "Study the concise Wikipedia article title conventions in these examples:\n"
+)
+DIRECT_GUIDANCE = (
+    "\nIf an entity is already named in the question or context, preserve its exact "
+    "spelling and capitalization; otherwise predict concise canonical Wikipedia article "
+    'titles (never keyword phrases like "X cast" or "X awards"). Never repeat already '
+    "searched or prefetched queries. "
+    'Return ONLY JSON: {"queries":["exact title"]}, or {"queries":[]} if unsure or done.'
+)
+
+
 def direct_prompt(examples, prefix, step, width, in_flight, seen):
-    header = (
-        DIRECT_MARKER
-        + "\nYou predict exact Wikipedia Search[title] queries for a slower ReAct QA agent. "
-        "Study the concise Wikipedia article title conventions in these examples:\n"
-        + examples
-        + "\nIf an entity is already named in the question or context, preserve its exact "
-        "spelling and capitalization; otherwise predict concise canonical Wikipedia article "
-        'titles (never keyword phrases like "X cast" or "X awards"). Never repeat already '
-        "searched or prefetched queries. "
-        'Return ONLY JSON: {"queries":["exact title"]}, or {"queries":[]} if unsure or done.'
-        + DIRECT_SEPARATOR
-    )
+    header = DIRECT_MARKER + DIRECT_RULES + examples + DIRECT_GUIDANCE + DIRECT_SEPARATOR
     active = (
         f"In-flight Action {step - 1}: {in_flight}\n"
         if in_flight is not None
@@ -53,6 +55,41 @@ def direct_prompt(examples, prefix, step, width, in_flight, seen):
         + active
         + "Already searched or prefetched (do not repeat): "
         + json.dumps(seen, sort_keys=True, separators=(",", ":"))
+        + f"\nFor upcoming search step {step}+, propose up to {width} distinct "
+        "exact Wikipedia article titles ordered by likelihood."
+    )
+
+
+def direct_quota_prompt(examples, prefix, step, width, in_flight, seen, quota):
+    header = DIRECT_MARKER + DIRECT_RULES + examples + DIRECT_GUIDANCE + DIRECT_SEPARATOR
+    active = (
+        f"In-flight Action {step - 1}: {in_flight}\n"
+        if in_flight is not None
+        else "Initial planning before Step 1 action.\n"
+    )
+    slack_advice = (
+        'Contention is HIGH and unused searches delay other agents: return {"queries":[]} '
+        "unless the next exact Wikipedia title is nearly certain (e.g., an explicit entity from the question)."
+        if quota["contention"] == "high"
+        else (
+            "Quota is shared: only propose a title when confident it will be searched; "
+            'prefer 1 high-confidence query or {"queries":[]} over guessing.'
+            if quota["contention"] == "moderate"
+            else "Unused searches still cost shared quota: abstain on weak guesses."
+        )
+    )
+    quota_note = (
+        f"\nShared Search API slack: {quota['remaining']}/{quota['capacity']} calls remaining, "
+        f"refill in {quota['refill_s']}s, {quota['other_workers']} other active workers, "
+        f"contention={quota['contention']}. {slack_advice}"
+    )
+    return (
+        header
+        + prefix
+        + active
+        + "Already searched or prefetched (do not repeat): "
+        + json.dumps(seen, sort_keys=True, separators=(",", ":"))
+        + quota_note
         + f"\nFor upcoming search step {step}+, propose up to {width} distinct "
         "exact Wikipedia article titles ordered by likelihood."
     )
