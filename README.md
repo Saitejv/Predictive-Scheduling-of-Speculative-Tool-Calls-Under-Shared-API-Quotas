@@ -18,19 +18,21 @@ git clone https://github.com/Saitejv/Predictive-Scheduling-of-Speculative-Tool-C
 cd Predictive-Scheduling-of-Speculative-Tool-Calls-Under-Shared-API-Quotas
 make setup
 .venv/bin/python -m compileall -q src
+make prepare
 make test
 make lint
 ```
 
 `make setup` creates a Python environment and builds and installs the package.
-The compile command checks Python bytecode.
+The compile command checks Python bytecode. `make prepare` downloads the pinned
+public HotpotQA reproduction fixtures for the full test suite.
 
 ## 2. Run without API keys
 
 This demo checks the full workflow on a small input.
 
 ```bash
-make offline OUTPUT=results/staff-demo
+make indexed-offline OUTPUT=results/staff-demo
 ```
 
 This uses simulated model replies. It writes `results/staff-demo/REPORT.md`,
@@ -197,3 +199,43 @@ QUOTA_HORIZON_S=.4 QUOTA_SAMPLES=8 QUOTA_OVERHEAD_S="$CHARGE" \
 ```
 
 [Experiment notes](docs/EXPERIMENTS.md)
+
+## 5. Compare the combined scheduler with both branches
+
+The combined policy uses the indexed query menu and the cleanup branch's
+refill reserve. It uses development traces to estimate how many required
+searches active agents may issue before the next refill. Required searches
+keep priority while optional decisions run.
+
+Reproduce the comparison without API keys or new model requests.
+
+```bash
+.venv/bin/python -m quota_spec.refill_comparison \
+  --traces docs/evidence/indexed-refill/traces.json \
+  --fixed-charges-from docs/evidence/indexed-refill/summary.json \
+  --output results/indexed-refill-repeat
+cmp docs/evidence/indexed-refill/summary.json results/indexed-refill-repeat/summary.json
+```
+
+Omit `--fixed-charges-from` to measure decision time on your machine. The
+comparison uses 50 development and 50 held-out indexed QA paths. The policy
+comparisons use the same required searches, candidate timings, and arrival
+orders. The cleanup comparison uses its default recent-usage reserve on these
+paths. The output includes latency, deadline misses, reuse, unused calls, and
+quota checks for all 150 runs.
+
+Try the combined policy on the local gateway with the mock QA model.
+
+```bash
+.venv/bin/python -m quota_spec.qa --backend mock --policy refill_reserve \
+  --candidate-generator menu --nonblocking-admission --output results/refill-mock
+```
+
+For a fresh indexed QA run, set `QUOTA_HISTORY` to the rebuilt development
+trace file and `QUOTA_REFILL_SPILL_LIMIT` to the development-tuned limit in
+the summary. The original HotpotQA runtime still runs with
+`make offline OUTPUT=results/hotpot-demo`. Use `--candidate-backend http`
+and the `SPECULATOR_*` settings for the separate HTTP draft model in the
+indexed QA runner.
+
+[Combined benchmark results](docs/evidence/indexed-refill/summary.json)

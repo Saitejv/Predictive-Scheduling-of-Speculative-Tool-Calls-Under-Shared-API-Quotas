@@ -8,6 +8,7 @@ from .admission import AdmissionConfig, PredictiveAdmission
 from .models import load_tasks
 from .policies import CurrentCapacity, FixedReserve, NoSpeculation, UsageForecastReserve
 from .prediction import HistoryPredictor
+from .refill_reserve import RefillDemand, RefillReserve
 
 
 def env_float(value, *names, default=None):
@@ -65,13 +66,17 @@ def configured_policy(name=None):
     }
     if name in baselines:
         return baselines[name]()
-    if name not in ("predictive", "own_agent_only"):
+    if name not in ("predictive", "own_agent_only", "refill_reserve"):
         raise ValueError(f"Unknown QUOTA_POLICY: {name}")
-    history = HistoryPredictor.fit(
-        load_tasks(
-            json.loads(Path(os.environ.get("QUOTA_HISTORY", "data/development.json")).read_text())
-        )
+    tasks = load_tasks(
+        json.loads(Path(os.environ.get("QUOTA_HISTORY", "data/development.json")).read_text())
     )
+    if name == "refill_reserve":
+        return RefillReserve(
+            RefillDemand.from_tasks(tasks),
+            env_float(None, "QUOTA_REFILL_SPILL_LIMIT", default=0.05),
+        )
+    history = HistoryPredictor.fit(tasks)
     predictor_name = os.environ.get("QUOTA_PREDICTOR", "history")
     predictor = history
     if predictor_name != "history":

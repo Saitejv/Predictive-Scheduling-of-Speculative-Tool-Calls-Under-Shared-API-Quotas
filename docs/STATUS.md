@@ -5,6 +5,19 @@ asks whether an agent's progress helps the scheduler decide when early searches
 are worth the shared quota. It expects a larger benefit under bursty arrivals
 and slow refills.
 
+## Combined scheduler comparison
+
+The indexed QA runner now supports the refill reserve from the async cleanup
+branch. On the same 50 held-out QA paths, the combined policy beat the indexed
+rollout and the cleanup usage reserve in five of six load profiles. In the
+four-agent burst it saved 24.1 ms and 144.5 ms per task, respectively, and
+was within 0.1 ms of no speculation. With staggered arrivals, it was 81.9 ms
+slower than no speculation. All 150 replay runs respected quota. The test
+holds QA answers and guesses fixed across policies.
+
+[Benchmark summary](evidence/indexed-refill/summary.json) ·
+[Reproduction commands](../README.md#5-compare-the-combined-scheduler-with-both-branches)
+
 ## Implemented
 
 - An asyncio gateway, a fixed-window quota ledger and dependency-aware replay.
@@ -20,8 +33,8 @@ and slow refills.
   searches built from the question and observed results. The guesser picks
   independently. The benchmark holds the QA actions fixed between policies.
 
-All 121 tests and lint checks passed. They cover quota, stale predictions,
-required priority, exact reuse, action validation, and retry limits.
+The merged test suite covers quota, stale predictions, required priority,
+exact reuse, action validation, and retry limits.
 
 ## Measured
 

@@ -28,8 +28,11 @@ class AdmissionConfig:
     overhead_s: float = 0.001
     seed: int = 7
     nonblocking_admission: bool = False
+    nonblocking: bool = False
 
     def __post_init__(self):
+        if type(self.nonblocking) is not bool or type(self.nonblocking_admission) is not bool:
+            raise ValueError("nonblocking must be boolean")
         positive_int(self.samples, "samples")
         positive_int(self.max_calls, "max_calls")
         for name in ("horizon_s", "overhead_s", "epsilon"):
@@ -95,6 +98,7 @@ def rollout(
     horizon_s: float,
     *,
     nonblocking_admission=False,
+    block_owner=True,
 ):
     """Censored projected chain completion; retain spent quota until actual refill.
 
@@ -182,7 +186,8 @@ def rollout(
             d = chain[0]
             ready = state.now_s + d.delay_s
             if (
-                not nonblocking_admission
+                block_owner
+                and not nonblocking_admission
                 and agent.task_id == state.task_id
                 and ready <= dispatch_at
             ):
@@ -271,6 +276,7 @@ class PredictiveAdmission:
                 "overhead_s": simulation_overhead,
                 "horizon_s": self.config.horizon_s,
                 "nonblocking_admission": self.config.nonblocking_admission,
+                "block_owner": not self.config.nonblocking,
             }
             for scenario in scenarios:
                 rejected = rollout(state, scenario, False, **rollout_options)
@@ -296,7 +302,11 @@ class PredictiveAdmission:
             )
             self.overhead_s += getattr(self.predictor, "decision_overhead_s", 0.0)
             # Own-only ablation changes only the gain objective, retaining global risk.
-            result = gain > self.overhead_s and risk <= self.config.epsilon
+            # Background inference delays speculative launch, not authoritative
+            # progress. Its latency is already present in the paired rollout;
+            # subtracting it again treats an overlapping request as a barrier.
+            threshold = self.config.overhead_s if self.config.nonblocking else self.overhead_s
+            result = gain > threshold and risk <= self.config.epsilon
             self.last_decision = {
                 "estimated_gain_s": gain,
                 "owner_gain_s": sum(owner_gains) / len(gains),
@@ -306,6 +316,8 @@ class PredictiveAdmission:
                 "horizon_s": self.config.horizon_s,
                 "max_calls": self.config.max_calls,
                 "own_only": self.own_only,
+                "nonblocking": self.config.nonblocking,
+                "gain_threshold_s": threshold,
                 "reuse_probability": forecasts[state.task_id].reuse_probability,
                 "overhead_s": self.overhead_s,
                 "decision_wall_s": decision_wall_s,

@@ -35,6 +35,7 @@ class Execution:
     cancelled: bool = False
     started_s: float = 0.0
     waiters: list[tuple[str, int, float]] = field(default_factory=list)
+    quota_required: bool = True
 
 
 def percentile(values: list[float], fraction: float) -> float:
@@ -118,6 +119,27 @@ class Replay:
         prediction_available = 0.0
         revision = 0
 
+        def proposal_active(tid, index):
+            agent = agents.get(tid)
+            if agent is None:
+                return False
+            if agent.phase == "thinking" and completed[tid] == index:
+                return True
+            return (
+                step_at(tid, index).candidate_trigger == "previous_tool_start"
+                and agent.phase == "running"
+                and completed[tid] == index - 1
+            )
+
+        def schedule_following(tid, index):
+            if index + 1 < len(self.tasks[tid].steps):
+                next_step = self.tasks[tid].steps[index + 1]
+                if (
+                    next_step.candidate is not None
+                    and next_step.candidate_trigger == "previous_tool_start"
+                ):
+                    push(now + next_step.candidate_delay_s, "candidate", (tid, index + 1))
+
         def step_at(tid, index):
             task = self.tasks[tid]
             if index < len(task.steps):
@@ -167,15 +189,20 @@ class Replay:
             else:
                 push(now, "enter", (tid, index + 1))
 
-        def start(tid: str, call: Call, duration: float, speculative: bool) -> Execution:
-            if not quota.consume(now):
+        def start(
+            tid: str, call: Call, duration: float, speculative: bool, quota_required=True
+        ) -> Execution:
+            if quota_required and not quota.consume(now):
                 raise RuntimeError("Execution started without quota")
-            ex = Execution(tid, call, now + duration, speculative, started_s=now)
-            cache[(tid, call)] = ex
+            ex = Execution(
+                tid, call, now + duration, speculative, started_s=now, quota_required=quota_required
+            )
+            if quota_required:
+                cache[(tid, call)] = ex
             executions.append(ex)
             push(ex.finish_s, "finish", ex)
             log(
-                "call_started",
+                "call_started" if quota_required else "local_action_started",
                 task_id=tid,
                 speculative=speculative,
                 tool=call.tool,
@@ -200,6 +227,7 @@ class Replay:
                 ex = start(tid, step.required, step.duration_s, False)
                 ex.used = True
                 ex.waiters.append((tid, index, ready))
+                schedule_following(tid, index)
                 agents[tid] = replace(
                     agents[tid],
                     observed_at_s=now,
@@ -236,15 +264,13 @@ class Replay:
                 )
                 log("step_entered", task_id=tid, step=index)
                 push(now + step.think_s, "required", payload)
-                if step.candidate is not None:
+                if step.candidate is not None and step.candidate_trigger == "phase_entry":
                     push(now + step.candidate_delay_s, "candidate", payload)
             elif kind in ("candidate", "candidate_resume"):
                 tid, index = payload
                 step = step_at(tid, index)
                 key = (tid, index)
-                active = (
-                    tid in agents and agents[tid].phase == "thinking" and completed[tid] == index
-                )
+                active = proposal_active(tid, index)
                 if self.nonblocking_admission and not active:
                     log("candidate_skipped", task_id=tid, step=index, stale=True)
                     decisions[key] = False
@@ -255,7 +281,7 @@ class Replay:
                         blocked.add(key)
                     push(prediction_available, "candidate_resume", payload)
                     continue
-                completed_executions = [ex for ex in executions if ex.done]
+                completed_executions = [ex for ex in executions if ex.done and ex.quota_required]
                 observed_duration = (
                     sum(ex.finish_s - ex.started_s for ex in completed_executions)
                     / len(completed_executions)
@@ -273,6 +299,7 @@ class Replay:
                             ex.finish_s if ex.done else max(now, ex.started_s + observed_duration),
                         )
                         for ex in (cache.values() if self.nonblocking_admission else executions)
+                        if not ex.cancelled and (ex.quota_required or not ex.done)
                     ),
                     tuple(
                         QueuedCall(t, self.tasks[t].steps[i].required, ready)
@@ -350,8 +377,7 @@ class Replay:
                     revision != old_revision
                     or quota.window_index != window
                     or tid not in agents
-                    or agents[tid].phase != "thinking"
-                    or completed[tid] != index
+                    or not proposal_active(tid, index)
                     or bool(queue)
                     or remaining < 1
                 )
@@ -385,10 +411,25 @@ class Replay:
                     continue
                 step = self.tasks[tid].steps[index]
                 histories[tid].append(step.required)
-                recent_required.append(now)
+                if step.quota_required:
+                    recent_required.append(now)
                 log("required_ready", task_id=tid, step=index)
+                if not step.quota_required:
+                    ex = start(tid, step.required, step.duration_s, False, quota_required=False)
+                    ex.used = True
+                    ex.waiters.append((tid, index, now))
+                    agents[tid] = replace(
+                        agents[tid],
+                        observed_at_s=now,
+                        phase="running",
+                        phase_since_s=now,
+                        history=tuple(histories[tid][-8:]),
+                    )
+                    schedule_following(tid, index)
+                    continue
                 ex = cache.get((tid, step.required))
                 if ex is not None:
+                    schedule_following(tid, index)
                     reuse_hits += 1
                     ex.used = True
                     waits.append(0.0)
@@ -417,7 +458,11 @@ class Replay:
             elif kind == "finish":
                 ex = payload
                 ex.done = True
-                log("call_finished", task_id=ex.task_id, speculative=ex.speculative)
+                log(
+                    "call_finished" if ex.quota_required else "local_action_finished",
+                    task_id=ex.task_id,
+                    speculative=ex.speculative,
+                )
                 for tid, index, _ in ex.waiters:
                     advance(tid, index)
             elif kind == "refill":
@@ -442,7 +487,8 @@ class Replay:
             "deadline_completion_rate": 1 - deadline_misses / len(deadline_tasks)
             if deadline_tasks
             else None,
-            "calls_started": len(executions),
+            "calls_started": sum(ex.quota_required for ex in executions),
+            "local_actions_started": sum(not ex.quota_required for ex in executions),
             "speculative_calls": len(spec),
             "unused_speculative_calls": sum(not ex.used for ex in spec),
             "reuse_hits": reuse_hits,
