@@ -3,15 +3,16 @@
 import argparse
 import asyncio
 import json
-from dataclasses import replace
 from pathlib import Path
 
-from .admission import AdmissionConfig, PredictiveAdmission
+from .admission import AdmissionConfig
+from .analysis import export
 from .collect_qa import collect, write_json
+from .configuration import predictor_for, study_live_policies
 from .experiments import batches, run_study, source_hashes, summarize
+from .fidelity import evaluate as measure_fidelity
 from .forecast_bank import CONTEXTS, prepare
 from .models import load_tasks
-from .policies import CurrentCapacity, FixedReserve, NoSpeculation, UsageForecastReserve
 from .prediction import HistoryPredictor
 from .qa import HTTPQA, evaluate
 from .replay import Replay, offline_reference
@@ -114,6 +115,16 @@ def report(output):
     (output / "REPORT.md").write_text("\n".join(lines) + "\n")
 
 
+def fresh_stage(output, stage):
+    path = output / stage
+    if path.exists() and any(path.iterdir()):
+        suffix = 1
+        while (output / f"{stage}-interrupted-{suffix}").exists():
+            suffix += 1
+        path.rename(output / f"{stage}-interrupted-{suffix}")
+    return path
+
+
 def run(args):
     from .models import positive_int
     from .quota import FixedWindowQuota
@@ -133,6 +144,9 @@ def run(args):
         raise ValueError("Predictors and contexts must be unique")
     if args.live_count < 0:
         raise ValueError("live-count must be nonnegative")
+    fidelity_count = getattr(args, "fidelity_count", 0)
+    if fidelity_count < 0:
+        raise ValueError("fidelity-count must be nonnegative")
     if not args.no_plots:
         __import__("matplotlib")  # Fail before paid collection if plotting is unavailable.
     qa_model = (
@@ -144,15 +158,13 @@ def run(args):
         if args.backend == "http"
         else None
     )
-    from .adapters import JevPredictor, KevPredictor, MockSystemOnePredictor
-
-    constructors = {"jev": JevPredictor, "kev": KevPredictor, "mock": MockSystemOnePredictor}
     preliminary = HistoryPredictor.fit(
         load_tasks(json.loads((args.data / "development.json").read_text()))
     )
     external = [b for b in args.predictors if b != "history"]
     providers = {
-        backend: constructors[backend](
+        backend: predictor_for(
+            backend,
             preliminary,
             timeout_s=args.predictor_timeout_s,
             input_usd_per_million=args.predictor_input_price,
@@ -177,6 +189,8 @@ def run(args):
                     "output_price",
                     "token_parameter",
                     "max_tokens",
+                    "final_format",
+                    "recover_actions",
                 )
             }
             if model is not None
@@ -198,6 +212,7 @@ def run(args):
         "seeds": args.seeds,
         "samples": args.samples,
         "live_count": args.live_count,
+        "fidelity_count": fidelity_count,
         "qa_timeout_s": args.qa_timeout_s,
         "predictor_timeout_s": args.predictor_timeout_s,
         "qa_input_price": args.qa_input_price,
@@ -284,13 +299,7 @@ def run(args):
         finished(stage)
         stage = "study"
         if stage not in state["completed"]:
-            study = output / "study"
-            if study.exists() and any(study.iterdir()):
-                # Preserve incomplete artifacts; never overwrite a partial study on resume.
-                suffix = 1
-                while (output / f"study-interrupted-{suffix}").exists():
-                    suffix += 1
-                study.rename(output / f"study-interrupted-{suffix}")
+            study = fresh_stage(output, stage)
             run_study(
                 data,
                 study,
@@ -305,7 +314,23 @@ def run(args):
         history = HistoryPredictor.fit(
             load_tasks(json.loads((data / "development.json").read_text()))
         )
-        cfg = AdmissionConfig(**frozen["admission"])
+        stage = "fidelity"
+        if fidelity_count and stage not in state["completed"]:
+            fidelity = fresh_stage(output, stage)
+            asyncio.run(
+                measure_fidelity(
+                    data,
+                    fidelity,
+                    count=min(fidelity_count, args.count // 2),
+                    capacity=3,
+                    window_s=frozen["base_window_s"],
+                    service_s=frozen["expected_duration_s"],
+                    arrival="burst",
+                    policies=("no_speculation", "current_capacity", "predictive"),
+                    frozen=frozen,
+                )
+            )
+            finished(stage)
         stage = "reference"
         if stage not in state["completed"]:
             development = load_tasks(json.loads((data / "development.json").read_text()))[:8]
@@ -332,30 +357,8 @@ def run(args):
             finished(stage)
         stage = "live"
         if args.live_count and stage not in state["completed"]:
-            policies = {
-                "no_speculation": NoSpeculation(),
-                "current_capacity": CurrentCapacity(),
-                "fixed_reserve": FixedReserve(frozen["reserve"]),
-                "usage_forecast": UsageForecastReserve(),
-                "progress_order": NoSpeculation(),
-                "progress_current_capacity": CurrentCapacity(),
-                "predictive": PredictiveAdmission(history, cfg),
-                "own_agent_only": PredictiveAdmission(history, cfg, own_only=True),
-            }
-            for backend in external:
-                for own in (False, True):
-                    name = f"{backend}_{'own' if own else 'full'}"
-                    policies[name] = PredictiveAdmission(
-                        constructors[backend](history, context="progress", **predictor_options),
-                        replace(cfg),
-                        own_only=own,
-                    )
-            live = output / "live"
-            if live.exists() and any(live.iterdir()):
-                suffix = 1
-                while (output / f"live-interrupted-{suffix}").exists():
-                    suffix += 1
-                live.rename(output / f"live-interrupted-{suffix}")
+            policies = study_live_policies(history, frozen, external, predictor_options)
+            live = fresh_stage(output, stage)
             summary = asyncio.run(
                 evaluate(
                     data,
@@ -378,6 +381,11 @@ def run(args):
             finished(stage)
         report(output)
         finished("report")
+        stage = "figures"
+        if stage not in state["completed"]:
+            figures = fresh_stage(output, stage)
+            export(output, figures, plots=not args.no_plots)
+            finished(stage)
         return {
             "output": str(output),
             "report": str(output / "REPORT.md"),
@@ -405,9 +413,10 @@ def main():
     parser.add_argument("--seeds", type=int, nargs="+", default=[7, 17, 27, 37, 47])
     parser.add_argument("--samples", type=int, default=8)
     parser.add_argument("--live-count", type=int, default=4)
+    parser.add_argument("--fidelity-count", type=int, default=0)
     parser.add_argument("--max-requests", type=int, default=10000)
-    parser.add_argument("--qa-timeout-s", type=float, default=30)
-    parser.add_argument("--predictor-timeout-s", type=float, default=2)
+    parser.add_argument("--qa-timeout-s", type=float)
+    parser.add_argument("--predictor-timeout-s", type=float)
     parser.add_argument("--qa-input-price", type=float)
     parser.add_argument("--qa-output-price", type=float)
     parser.add_argument("--predictor-input-price", type=float)

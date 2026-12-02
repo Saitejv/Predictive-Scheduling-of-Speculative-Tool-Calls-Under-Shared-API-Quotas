@@ -28,4 +28,6 @@ jobs:
       - if: matrix.extras != ''
         run: python -m quota_spec.qa --backend mock --count 2 --output results/qa-ci
       - if: matrix.extras != ''
-        run: python -m quota_spec.pipeline --backend mock --predictors mock --contexts progress --count 4 --samples 1 --seeds 7 --window-s .1 --live-count 2 --no-plots --output results/pipeline-ci
+        run: python -m quota_spec.pipeline --backend mock --predictors mock --contexts progress --count 4 --samples 1 --seeds 7 --window-s .1 --live-count 2 --fidelity-count 2 --no-plots --output results/pipeline-ci
+      - if: matrix.extras != ''
+        run: python -m quota_spec.analysis --run results/pipeline-ci --bundle results/pipeline-ci.tar.gz

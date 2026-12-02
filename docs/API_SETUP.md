@@ -10,7 +10,9 @@ running. `.env.example` lists optional token limits, model revision and prices.
 Export `.env` explicitly; the application does not load it implicitly.
 
 `python -m quota_spec.preflight` reports configuration without inference or
-network calls. `--online` only fetches public Kev metadata. `--backend mock` and
+network calls. `--online` fetches public Kev metadata. To verify actual access,
+use `--probe qa kev` or `--probe jev` with the selected provider credentials.
+Each probe uses one development request and records sanitized telemetry. `--backend mock` and
 `--predictor mock` never call external models. HTTP errors, malformed JSON,
 invalid probabilities, excessive response sizes and timeouts are recorded without
 credentials or response bodies. HTTP status codes are retained for diagnosis.

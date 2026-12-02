@@ -33,10 +33,11 @@ flowchart LR
 | `telemetry.py` | Actual-call/token/cost summaries including retained failed attempts |
 | `experiments.py`, `live.py` | Tuning, held-out sweeps, bootstrap and live fidelity checks |
 
-Jev/Kev adapters have mock contract tests; real inference is unavailable. The
-frozen traces use scripted retrieval, not a main LLM. `qa.py` provides a bounded
-main-model HTTP integration and a synthetic mock. Real measurements remain
-outstanding; see `API_SETUP.md` and `MODEL_ACCESS.md`.
+Jev and Kev share the System One adapter contract. Local QA and pinned Kev
+can be probed with real inference. Jev requires a TypeSafe account key. The
+checked-in traces use scripted retrieval. The real collector writes separate QA
+trajectories. See [model access](MODEL_ACCESS.md) for setup and
+[current status](STATUS.md) for measurements.
 
 ## Online boundary
 

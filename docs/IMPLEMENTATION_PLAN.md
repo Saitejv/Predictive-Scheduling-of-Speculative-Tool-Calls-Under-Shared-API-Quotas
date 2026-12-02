@@ -1,7 +1,7 @@
 # Proposal implementation checklist
 
-Updated October 29, 2026. Software readiness and empirical measurements are
-separate: no real model inference was performed during this credential-free work.
+Updated November 30, 2026. See [current status](STATUS.md) for software checks and
+local model evidence.
 
 ## Implemented and ready to run
 
@@ -23,14 +23,18 @@ separate: no real model inference was performed during this credential-free work
 - [x] Paired seeds and multi-metric bootstrap intervals, including full versus own.
 - [x] Live QA answer EM/F1 and quota/latency/failure reporting.
 - [x] One-command workflow, mock modes, resume, reports, plots and CI smoke coverage.
+- [x] Required-first delayed-event ordering and an isolated QA development pilot.
+- [x] Matched QA gateway/replay diagnostics, frozen live settings, and figure/archive export.
 
 ## Empirical work that starts after access is configured
 
-- [ ] Authenticate the chosen QA endpoint, Jev account and pretrained Kev server.
-- [ ] Run the real 10–20-task pilot and choose the experiment timescale on development.
-- [ ] Collect 100–200 successful LLM task traces and actual inference costs.
-- [ ] Freeze Jev/Kev forecasts and run held-out context/scheduling comparisons.
-- [ ] Inspect real live answer accuracy and replay/live discrepancies.
+- [x] Serve and probe the local QA model and pinned Kev checkpoint.
+- [ ] Authenticate a Jev account when a TypeSafe API key is available.
+- [x] Run the real 20-task pilot and choose the experiment timescale on development.
+- [x] Collect 100 real QA traces and actual token usage on the local models.
+- [x] Freeze all five Kev contexts and run held-out scheduling comparisons.
+- [ ] Freeze Jev forecasts and add the same paired contrasts if access is available.
+- [x] Inspect real live answer accuracy and record replay/live discrepancies.
 - [ ] Write the final course paper from those measurements, including negative results.
 
 The question/top-title candidate generator is an explicit heuristic substitution

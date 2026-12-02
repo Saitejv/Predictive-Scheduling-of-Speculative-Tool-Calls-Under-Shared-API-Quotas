@@ -10,7 +10,7 @@ from pathlib import Path
 from .admission import AdmissionConfig, PredictiveAdmission
 from .models import load_tasks, nonnegative, positive_int
 from .policies import CurrentCapacity, FixedReserve, NoSpeculation, UsageForecastReserve
-from .prediction import HistoryPredictor, PerturbedPredictor, calibration
+from .prediction import HistoryPredictor, PerturbedPredictor
 from .provenance import git_state
 from .replay import Replay, percentile
 from .search import sha256_json
@@ -425,16 +425,25 @@ def run_study(
             metric_comparisons.append(row)
     (output / "metric_comparisons.json").write_text(json.dumps(metric_comparisons, indent=2) + "\n")
     # Calibration labels stay in the evaluator, outside prediction inputs.
-    calibration_rows = []
-    from .forecast_bank import bank_cases
+    from .forecast_bank import bank_cases, case_calibration
 
-    for identity, observed, agent, labels in bank_cases(evaluation):
-        if identity[-1]:
-            forecast = history.predict(observed, agent)
-            p = forecast.next_probability * forecast.reuse_probability
-            calibration_rows.append((p, labels["reuse"]))
+    calibration_rows = []
+    for _, observed, agent, labels in bank_cases(evaluation):
+        forecast = history.predict(observed, agent)
+        calibration_rows.append(
+            (
+                {
+                    "reuse": forecast.reuse_probability,
+                    "next": forecast.next_probability,
+                    "continues": forecast.continue_probability,
+                },
+                labels,
+            )
+        )
+    history_calibration = case_calibration(calibration_rows)
+    # Preserve the original reuse-only artifact for existing consumers.
     (output / "calibration.json").write_text(
-        json.dumps(calibration(calibration_rows), indent=2) + "\n"
+        json.dumps(history_calibration["reuse"], indent=2) + "\n"
     )
     if plots:
         plot_study(comparisons, output, window_s)
@@ -449,7 +458,10 @@ def run_study(
                 stem=f"sensitivity-{backend}",
             )
     (output / "forecast_calibration.json").write_text(
-        json.dumps({b.name: b.calibration for b in banks}, indent=2) + "\n"
+        json.dumps(
+            {"history": history_calibration, **{b.name: b.calibration for b in banks}}, indent=2
+        )
+        + "\n"
     )
     return comparisons
 

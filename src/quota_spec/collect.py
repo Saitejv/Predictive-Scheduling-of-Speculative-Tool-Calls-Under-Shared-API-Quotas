@@ -18,8 +18,9 @@ from .workload import dump_tasks
 SOURCE = "https://datasets-server.huggingface.co/rows?dataset=hotpotqa%2Fhotpot_qa&config=distractor&split=validation&offset={offset}&length=100"
 
 
-def prepare(output=Path("data"), count=200, think_s=0.015, service_s=0.01):
+def prepare(output=Path("data"), count=200, think_s=0.015, service_s=0.01, *, source_offset=0):
     positive_int(count, "count")
+    positive_int(source_offset, "source_offset", 0)
     nonnegative(think_s, "think_s")
     nonnegative(service_s, "service_s")
     if not 20 <= count <= 200:
@@ -30,7 +31,7 @@ def prepare(output=Path("data"), count=200, think_s=0.015, service_s=0.01):
     raw.mkdir(parents=True, exist_ok=True)
     rows = []
     sources = []
-    for offset in range(0, count, 100):
+    for offset in range(source_offset, source_offset + count, 100):
         path = raw / f"hotpot-page-{offset}.json"
         url = SOURCE.format(offset=offset)
         if not path.exists():
@@ -126,6 +127,7 @@ def prepare(output=Path("data"), count=200, think_s=0.015, service_s=0.01):
         "dataset": "hotpotqa/hotpot_qa",
         "config": "distractor",
         "source_split": "validation",
+        "source_offset": source_offset,
         "sources": sources,
         "task_count": count,
         "corpus_sha256": corpus.digest,
@@ -159,8 +161,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("data"))
     parser.add_argument("--count", type=int, default=200)
+    parser.add_argument("--source-offset", type=int, default=0)
     args = parser.parse_args()
-    prepare(args.output, args.count)
+    prepare(args.output, args.count, source_offset=args.source_offset)
 
 
 if __name__ == "__main__":

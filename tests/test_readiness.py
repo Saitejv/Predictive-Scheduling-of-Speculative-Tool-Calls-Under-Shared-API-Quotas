@@ -176,7 +176,7 @@ class CollectionTests(unittest.IsolatedAsyncioTestCase):
 
 class BankTests(unittest.TestCase):
     def test_plan_makes_no_network_calls(self):
-        with patch("quota_spec.forecast_bank.JevPredictor", side_effect=AssertionError("network")):
+        with patch("quota_spec.forecast_bank.predictor_for", side_effect=AssertionError("network")):
             plan = prepare(Path("data"), Path("unused"), backends=("jev",), contexts=("task",))
         self.assertFalse(plan["external_inference"])
         self.assertGreater(plan["maximum_new_requests"], 0)

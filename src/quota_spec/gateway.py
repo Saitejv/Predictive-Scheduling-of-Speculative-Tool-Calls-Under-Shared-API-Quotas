@@ -41,6 +41,7 @@ class Gateway:
         self.required_order = required_order
         self.lock = asyncio.Lock()
         self.prediction_lock = asyncio.Lock()
+        self.pending_candidates = set()
         self.registry = {}
         self.queue = deque()
         self.wakeup = None
@@ -278,9 +279,33 @@ class Gateway:
             self.log("task_finished", task_id=task_id)
         await asyncio.gather(*workers, return_exceptions=True)
 
-    async def speculate(self, task_id, call):
+    def submit_candidate(self, observed_agent, call):
+        """Schedule an optional decision tied to one observation of the owner."""
+
+        async def run():
+            try:
+                await self.speculate(observed_agent.task_id, call, observed_agent=observed_agent)
+            except Exception as exc:
+                self.log(
+                    "candidate_error",
+                    task_id=observed_agent.task_id,
+                    failure=type(exc).__name__,
+                )
+
+        pending = asyncio.create_task(run())
+        self.pending_candidates.add(pending)
+        pending.add_done_callback(self.pending_candidates.discard)
+
+    async def drain_candidates(self):
+        if self.pending_candidates:
+            await asyncio.gather(*self.pending_candidates)
+
+    async def speculate(self, task_id, call, *, observed_agent=None):
         async with self.prediction_lock:
             async with self.lock:
+                if observed_agent is not None and self.agents.get(task_id) is not observed_agent:
+                    self.log("candidate_skipped", task_id=task_id, stale=True)
+                    return False
                 if self.closed:
                     raise RuntimeError("Gateway is closed")
                 now = self.now()
@@ -370,6 +395,7 @@ class Gateway:
                 if not entry.future.done():
                     entry.future.cancel()
         await asyncio.gather(*workers, return_exceptions=True)
+        await self.drain_candidates()
 
 
 def create_app(corpus=None, *, capacity=None, window_s=None, policy=None):

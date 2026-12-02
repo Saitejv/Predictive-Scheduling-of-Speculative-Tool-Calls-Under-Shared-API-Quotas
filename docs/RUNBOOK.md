@@ -13,13 +13,14 @@ python3 -m venv .venv
 .venv/bin/python -m quota_spec.preflight --output results/access-offline
 .venv/bin/python -m quota_spec.pipeline \
   --backend mock --predictors mock --count 20 --window-s .1 \
-  --seeds 7 17 --samples 4 --output results/offline-pilot
+  --seeds 7 17 --samples 4 --fidelity-count 4 --output results/offline-pilot
 ```
 
 The pipeline collects 10 development and 10 evaluation mock trajectories, freezes
 all five mock predictor contexts, tunes on development, evaluates 12 settings,
 compares full versus own-agent admission, runs a privileged development reference,
-checks live QA through ten policy configurations, and writes `REPORT.md`.
+checks matched replay/gateway timing, runs ten live QA policy configurations,
+and writes `REPORT.md` and evaluation plots and CSV under `figures/`.
 Mock answer scores are null. No external inference occurs in this command.
 Use `--no-plots` when matplotlib is unavailable. Dependency installation itself
 requires access to a package index unless packages are cached.
@@ -47,7 +48,12 @@ For endpoints that require `max_completion_tokens`, set
 `QA_TOKEN_PARAMETER=max_completion_tokens`; otherwise keep `max_tokens`.
 `QA_MAX_OUTPUT_TOKENS` defaults to 512 and can be increased for models with a
 larger reasoning/output budget. Provider-specific compatibility still needs the
-small live pilot; no account has been authenticated during offline verification.
+small live pilot. Leave `QA_FINAL_FORMAT=json` for structured terminal responses.
+Set it to `plain` for an endpoint that serves short plain-text answers after the
+search budget is exhausted. Intermediate actions still use the JSON schema.
+For a local model that sometimes ignores that schema, set `QA_RECOVER_ACTIONS=1`
+to log the invalid action and request one terminal answer from the same evidence.
+Network failures and invalid terminal answers still fail the task.
 
 Jev and Kev use the [System One contract](https://docs.typesafe.ai/api/system-one).
 A Jev key does **not** start a Kev server; see the
@@ -66,19 +72,21 @@ Start with a small pilot to verify the selected QA endpoint, model responses,
 and demand predictors before a full collection. Select only available providers.
 
 ```sh
-# Main QA model + history needs no Jev/Kev access.
-.venv/bin/python -m quota_spec.pipeline \
-  --backend http --predictors history --count 20 --window-s 10 \
-  --output results/llm-history-pilot
+# Select only configured providers. Each probe sends one development request.
+.venv/bin/python -m quota_spec.preflight --probe qa kev --output results/probes
+.venv/bin/python -m quota_spec.collect_qa --backend http --development-only \
+  --count 20 --output results/llm-development-pilot
 
 # All proposal integrations once both demand predictors are configured.
 .venv/bin/python -m quota_spec.pipeline \
   --backend http --predictors jev kev --count 200 --window-s 10 \
-  --max-requests 20000 --output results/llm-full
+  --max-requests 20000 --fidelity-count 4 --output results/llm-full
 ```
 
 `--count 200` preserves 100 development and 100 evaluation task IDs. Collection
 makes at most `count * (max_calls + 1)` main-model requests (800 at the defaults).
+Format recovery can add one request per task when enabled. A successful recovery
+ends that task's search chain and is marked in the inference log.
 The separate live stage makes up to `live_count * (max_calls + 1)` main-model
 requests **per live policy**, plus demand inference; set `--live-count 0` to omit
 it. The forecast-bank request limit applies only to bank construction, not QA
@@ -130,6 +138,41 @@ For history-only studies, omit `--forecast-banks`. For a reduced model pilot,
 use `--contexts task history progress` or just `progress` consistently across
 bank collection and pipeline resume. Both the initial forecast-bank command and
 preflight are read-only with respect to model APIs unless execution is requested.
+
+## Staged live checks and release
+
+After collection and the frozen study finish, run the same policy set against
+fresh models and recorded actions. The first command requires only frozen traces
+and the corpus. The second calls the selected providers.
+
+```sh
+RUN=results/llm-full
+
+.venv/bin/python -m quota_spec.fidelity --data "$RUN/traces" \
+  --frozen-config "$RUN/study/frozen_config.json" --output "$RUN/fidelity"
+
+.venv/bin/python -m quota_spec.qa --backend http --data "$RUN/traces" \
+  --frozen-config "$RUN/study/frozen_config.json" --predictors history kev jev \
+  --count 4 --agents 4 --output "$RUN/live"
+
+.venv/bin/python -m quota_spec.analysis --run "$RUN"
+.venv/bin/python -m pip list --format=freeze > "$RUN/packages.txt"
+.venv/bin/python -m quota_spec.analysis --run "$RUN" --bundle "$RUN.tar.gz"
+```
+
+Use the staged commands for run directories assembled by hand. The one-command
+pipeline already writes independent live results and exports figures. It also
+writes fidelity results when `--fidelity-count` is positive. Omit providers for
+which access is unavailable and record the omitted comparison in the report.
+
+The bundle includes a `SHA256SUMS` manifest and frozen replay inputs. On the
+submitted Git revision, extract the bundle to a clean directory and verify the
+manifest with `shasum -a 256 -c SHA256SUMS`. Repeat the study with the same bank
+argument order and `--frozen-config`, then compare `runs.json`,
+`comparisons.json`, `metric_comparisons.json`, `calibration.json`, and
+`forecast_calibration.json` with the archived copies. For an exact repeat, compare
+the aggregate files and regenerate figures from the same source. Live model actions
+and wall-clock diagnostics can vary.
 
 ## What the experiment measures
 

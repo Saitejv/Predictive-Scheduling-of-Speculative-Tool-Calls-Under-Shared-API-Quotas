@@ -11,6 +11,6 @@ lint:
 	.venv/bin/ruff check src tests
 	.venv/bin/ruff format --check src tests
 offline:
-	$(PYTHON) -m quota_spec.pipeline --backend mock --predictors mock --count 20 --window-s .1 --seeds 7 17 --samples 4 --output $(OUTPUT)
+	$(PYTHON) -m quota_spec.pipeline --backend mock --predictors mock --count 20 --window-s .1 --seeds 7 17 --samples 4 --fidelity-count 4 --output $(OUTPUT)
 preflight:
 	$(PYTHON) -m quota_spec.preflight --output results/access-offline

@@ -1,6 +1,7 @@
 """Record environment and model access without printing or storing credentials."""
 
 import argparse
+import asyncio
 import importlib.util
 import json
 import os
@@ -10,7 +11,53 @@ import urllib.request
 from pathlib import Path
 
 
-def inspect(output, *, online=False):
+def probe_providers(data, providers):
+    from .configuration import predictor_for
+    from .forecast_bank import bank_cases
+    from .models import load_tasks
+    from .prediction import HistoryPredictor
+    from .qa import HTTPQA
+
+    development = load_tasks(json.loads((data / "development.json").read_text()))
+    if not development:
+        raise ValueError("A development trace is required for provider probes")
+    history = HistoryPredictor.fit(development)
+    _, observation, agent, _ = next(
+        (case for case in bank_cases(development[:1]) if case[0][-1]),
+        (None, None, None, None),
+    )
+    results = {}
+    for name in dict.fromkeys(providers):
+        client = None
+        failure = None
+        try:
+            if name == "qa":
+                client = HTTPQA()
+                asyncio.run(client.decide(development[0].task_context, []))
+            else:
+                if observation is None:
+                    raise ValueError("The first development task needs a recorded candidate")
+                client = predictor_for(name, history)
+                client.predict(observation, agent)
+        except (ValueError, OSError) as exc:
+            failure = type(exc).__name__
+        record = client.records[-1] if client and client.records else {}
+        results[name] = {
+            "status": "passed" if failure is None else "failed",
+            "model": getattr(client, "model", None),
+            "model_revision": getattr(client, "model_revision", None),
+            "model_returned": record.get("model_returned"),
+            "http_status": record.get("http_status"),
+            "failure": record.get("failure") or failure,
+            **{
+                field: record.get(field)
+                for field in ("latency_s", "input_tokens", "output_tokens", "cost_usd")
+            },
+        }
+    return results
+
+
+def inspect(output, *, online=False, probe=(), data=Path("data")):
     output.mkdir(parents=True, exist_ok=True)
     free = shutil.disk_usage(output).free
     model_id = "jaredpalmer/kev-0.8b"
@@ -69,6 +116,8 @@ def inspect(output, *, online=False):
             "cost_usd": None,
         },
     }
+    if probe:
+        result["probes"] = probe_providers(data, probe)
     (output / "preflight.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
     return result
@@ -80,8 +129,20 @@ def main():
     parser.add_argument(
         "--online", action="store_true", help="Fetch public model metadata (no inference)"
     )
+    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--probe",
+        nargs="+",
+        choices=("qa", "jev", "kev"),
+        help="Make one inference request per selected provider using a development task",
+    )
     args = parser.parse_args()
-    inspect(args.output, online=args.online)
+    try:
+        result = inspect(args.output, online=args.online, probe=args.probe, data=args.data)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    if any(row["status"] == "failed" for row in result.get("probes", {}).values()):
+        parser.exit(1, "At least one provider probe failed. See preflight.json.\n")
 
 
 if __name__ == "__main__":

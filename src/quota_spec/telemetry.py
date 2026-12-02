@@ -14,7 +14,7 @@ def summarize_inference(records):
     return result
 
 
-def audit_pipeline(output):
+def inference_by_stage(output):
     groups = {"collection_qa": [], "forecast_collection": [], "live_qa": [], "live_predictor": []}
     for folder in ("tasks", "failed_attempts"):
         for path in (output / "traces" / folder).glob("*.json"):
@@ -34,4 +34,10 @@ def audit_pipeline(output):
             groups[category].extend(
                 json.loads(line) for line in path.read_text().splitlines() if line
             )
-    return {name: summarize_inference(records) for name, records in groups.items()}
+    return groups
+
+
+def audit_pipeline(output):
+    return {
+        name: summarize_inference(records) for name, records in inference_by_stage(output).items()
+    }
