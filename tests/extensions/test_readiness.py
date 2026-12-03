@@ -134,8 +134,10 @@ class CollectionTests(unittest.IsolatedAsyncioTestCase):
             async def decide(self, question, history, final=False):
                 return {"action": "answer", "answer": "Ada"}
 
+        from quota_spec.speculation import MockSpeculator
+
         result = await trajectory(
-            {"task_id": "a", "task_context": "Who?"}, self.corpus, Answer(), 3
+            {"task_id": "a", "task_context": "Who?"}, self.corpus, Answer(), 3, MockSpeculator()
         )
         trace = load_tasks([result["trace"]])[0]
         self.assertFalse(trace.steps)
@@ -176,7 +178,7 @@ class CollectionTests(unittest.IsolatedAsyncioTestCase):
 
 class BankTests(unittest.TestCase):
     def test_plan_makes_no_network_calls(self):
-        with patch("quota_spec.forecast_bank.JevPredictor", side_effect=AssertionError("network")):
+        with patch("quota_spec.forecast_bank.predictor_for", side_effect=AssertionError("network")):
             plan = prepare(Path("data"), Path("unused"), backends=("jev",), contexts=("task",))
         self.assertFalse(plan["external_inference"])
         self.assertGreater(plan["maximum_new_requests"], 0)

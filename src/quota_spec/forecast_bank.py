@@ -11,8 +11,8 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from .adapters import JevPredictor, KevPredictor, MockSystemOnePredictor
 from .collect_qa import write_json
+from .configuration import predictor_for
 from .models import AgentState, Call, Observation, Snapshot, load_tasks, nonnegative
 from .prediction import Forecast, HistoryPredictor, bounded_context, calibration
 from .search import sha256_json
@@ -111,6 +111,17 @@ def case_key(task_id, index, phase, own):
     return json.dumps([task_id, index, phase, own])
 
 
+def case_calibration(cases):
+    scores = {name: [] for name in ("reuse", "next", "continues")}
+    for forecast, labels in cases:
+        scores["next"].append((forecast["next"], labels["next"]))
+        if labels["reuse"] is not None:
+            scores["reuse"].append((forecast["next"] * forecast["reuse"], labels["reuse"]))
+        if labels["next"]:
+            scores["continues"].append((forecast["continues"], labels["continues"]))
+    return {name: calibration(rows) for name, rows in scores.items()}
+
+
 def prepare(
     data,
     output,
@@ -164,9 +175,8 @@ def prepare(
             f"Plan needs up to {requests} requests, exceeding --max-requests {max_requests}"
         )
     # Validate every selected provider before starting a potentially paid batch.
-    constructors = {"jev": JevPredictor, "kev": KevPredictor, "mock": MockSystemOnePredictor}
     predictors = {
-        (b, c): constructors[b](history, context=c, **(predictor_options or {}))
+        (b, c): predictor_for(b, history, context=c, **(predictor_options or {}))
         for b in backends
         for c in contexts
     }
@@ -236,20 +246,9 @@ def prepare(
                         f"{backend}/{context} failed; telemetry saved. Fix access and resume"
                     )
             bank["cases"][case_key(*identity)] = {"response": key, "labels": labels}
-        bank["calibration"] = {}
-        for field in ("reuse", "next", "continues"):
-            bank["calibration"][field] = calibration(
-                [
-                    (
-                        bank["responses"][row["response"]][field]
-                        * (bank["responses"][row["response"]]["next"] if field == "reuse" else 1),
-                        row["labels"][field],
-                    )
-                    for row in bank["cases"].values()
-                    if row["labels"][field] is not None
-                    and (field != "continues" or row["labels"]["next"])
-                ]
-            )
+        bank["calibration"] = case_calibration(
+            (bank["responses"][row["response"]], row["labels"]) for row in bank["cases"].values()
+        )
         bank["complete"] = True
         checkpoint(path, bank)
         paths.append(str(path))
@@ -334,7 +333,7 @@ def main():
     )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--max-requests", type=int, default=10000)
-    parser.add_argument("--timeout-s", type=float, default=2)
+    parser.add_argument("--timeout-s", type=float)
     parser.add_argument("--input-usd-per-million", type=float)
     parser.add_argument("--output-usd-per-million", type=float)
     args = parser.parse_args()

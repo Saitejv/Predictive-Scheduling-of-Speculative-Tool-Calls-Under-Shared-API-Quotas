@@ -44,8 +44,8 @@ def main() -> None:
     parser.add_argument("--predictor", choices=("history", "jev", "kev", "mock"), default="history")
     parser.add_argument("--model", help="Model name; defaults to JEV_MODEL / KEV_MODEL")
     parser.add_argument("--model-base-url", help="Override model endpoint, without credentials")
-    parser.add_argument("--timeout-s", type=float, default=2.0)
-    parser.add_argument("--decision-timeout-s", type=float, default=5.0)
+    parser.add_argument("--timeout-s", type=float)
+    parser.add_argument("--decision-timeout-s", type=float)
     parser.add_argument("--input-usd-per-million", type=float)
     parser.add_argument("--output-usd-per-million", type=float)
     parser.add_argument(
@@ -98,7 +98,7 @@ def main() -> None:
                 replay.expected_duration_s = sum(durations) / len(durations) if durations else 0.0
             predictor = history
             if args.predictor != "history":
-                from .adapters import JevPredictor, KevPredictor, MockSystemOnePredictor
+                from .configuration import predictor_for
 
                 options = dict(
                     context=args.context,
@@ -109,11 +109,7 @@ def main() -> None:
                 )
                 if args.predictor != "mock":
                     options.update(base_url=args.model_base_url, model=args.model)
-                predictor = {
-                    "jev": JevPredictor,
-                    "kev": KevPredictor,
-                    "mock": MockSystemOnePredictor,
-                }[args.predictor](history, **options)
+                predictor = predictor_for(args.predictor, history, **options)
             policies["predictive"] = PredictiveAdmission(predictor, admission)
             policies["own_agent_only"] = PredictiveAdmission(predictor, admission, own_only=True)
         elif args.predictor != "history":

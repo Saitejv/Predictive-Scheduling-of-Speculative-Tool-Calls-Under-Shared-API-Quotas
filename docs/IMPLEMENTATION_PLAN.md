@@ -1,10 +1,7 @@
-> Preserved reference/extension documentation. The active concurrent baseline and
-> current work order are [README](../README.md) and [next_steps.md](../next_steps.md).
-
 # Proposal implementation checklist
 
-Updated November 5, 2026. Software readiness and empirical measurements are
-separate: no real model inference was performed during this credential-free work.
+Updated November 30, 2026. See [current status](STATUS.md) for software checks and
+local model evidence.
 
 ## Implemented and ready to run
 
@@ -19,7 +16,6 @@ separate: no real model inference was performed during this credential-free work
 - [x] Five predictor/context configurations and frozen-response policy comparisons.
 - [x] Held-out reuse/next/continuation calibration and token/cost recording.
 - [x] Checksummed local corpus and source dataset attribution.
-- [x] Separate small-model Speculator, parallel proposal generation, abstention and usage auditing.
 - [x] Main QA integration and resumable, checksummed LLM trajectory collection.
 - [x] Final answer generation, no-search answers and terminal candidates in replay.
 - [x] Candidate timing, inference timing and stale-dispatch revalidation.
@@ -27,20 +23,23 @@ separate: no real model inference was performed during this credential-free work
 - [x] Paired seeds and multi-metric bootstrap intervals, including full versus own.
 - [x] Live QA answer EM/F1 and quota/latency/failure reporting.
 - [x] One-command workflow, mock modes, resume, reports, plots and CI smoke coverage.
+- [x] Required-first delayed-event ordering and an isolated QA development pilot.
+- [x] Matched QA gateway/replay diagnostics, frozen live settings, and figure/archive export.
 
 ## Empirical work that starts after access is configured
 
-- [ ] Authenticate the chosen QA and small Speculator endpoints, Jev account and pretrained Kev server.
-- [ ] Run the real 10–20-task pilot and choose the experiment timescale on development.
-- [ ] Collect 100–200 successful LLM task traces and actual inference costs.
-- [ ] Freeze Jev/Kev forecasts and run held-out context/scheduling comparisons.
-- [ ] Inspect real live answer accuracy and replay/live discrepancies.
+- [x] Serve and probe the local QA model and pinned Kev checkpoint.
+- [ ] Authenticate a Jev account when a TypeSafe API key is available.
+- [x] Run the real 20-task pilot and choose the experiment timescale on development.
+- [x] Collect 100 real QA traces and actual token usage on the local models.
+- [x] Freeze all five Kev contexts and run held-out scheduling comparisons.
+- [ ] Freeze Jev forecasts and add the same paired contrasts if access is available.
+- [x] Inspect real live answer accuracy and record replay/live discrepancies.
 - [ ] Write the final course paper from those measurements, including negative results.
 
-HTTP collection/live QA default to the small-model Speculator. The question/top-title
-heuristic remains an explicit ablation, and mock proposals remain synthetic.
-The core contribution is the cross-agent admission rule; the proposer uses inference
-with a small model rather than training the external paper's candidate generator. Forecast-bank
+The question/top-title candidate generator is an explicit heuristic substitution
+for a learned generator. The core contribution is the cross-agent admission rule,
+not reproduction of an external candidate-generation system. Forecast-bank
 contexts freeze phase-entry elapsed time; adaptive elapsed-state behavior is
 covered separately by the live gateway and CLI. The fixed-window, serial-chain,
 single-process scope remains intentional.

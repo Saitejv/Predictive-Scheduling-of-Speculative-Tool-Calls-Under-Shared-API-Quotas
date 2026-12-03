@@ -1,147 +1,290 @@
-# Predictive scheduling of speculative tool calls under shared API quotas
+# Predictive Scheduling of Speculative Tool Calls Under Shared API Quotas
 
-CSE 585, Fall 2026. Jack McClure (jackmccl@umich.edu), Saitej Velaga
-(saitejv@umich.edu), and Angela Li (anqili@umich.edu).
+CSE 585 · Jack McClure, Saitej Velaga, and Angela Li
 
-When multiple HotpotQA agents share a fixed-window Search quota, slow or
-unthrottled speculative requests can miss the actor window or delay another
-agent's required search. This project accelerates multi-agent execution without
-predicting future workload demand by pairing a quota-aware single-call
-speculative planner (`--speculation-planner direct_quota`) with non-predictive
-shared-quota admission (`--policy quota_guard`), alongside `direct`, legacy
-reserve, and Jev baselines. Both live execution and fixed-path replay preserve
-required-call FIFO ordering and reuse exact Search matches.
+This project tests when an agent should start a search before it knows it needs
+the result. Each early search spends part of a shared quota. The scheduler can
+decline an early search if it would make another agent wait.
 
-## 1. Install from a fresh checkout
+- [Project proposal](CSE_585_Project_Proposal_oct_23.pdf)
+- [Code and evaluation status](docs/STATUS.md)
 
-Python 3.11 or later and Make are required. From the repository root run:
+## 1. Set up the code
 
-```sh
+Use Python 3.11 or newer, Git, Make, and a shell such as Bash or Zsh.
+
+```bash
+git clone https://github.com/Saitejv/Predictive-Scheduling-of-Speculative-Tool-Calls-Under-Shared-API-Quotas.git
+cd Predictive-Scheduling-of-Speculative-Tool-Calls-Under-Shared-API-Quotas
 make setup
+.venv/bin/python -m compileall -q src
 make prepare
-```
-
-Setup installs the package and its dependencies into `.venv`. Preparation
-downloads the pinned public upstream HotpotQA runner and workload from GitHub
-and verifies file hashes. This step requires internet access but no credentials.
-
-## 2. Run and verify the multi-agent scheduler
-
-```sh
-make multi-agent-offline OUTPUT=results/usage-smoke
-make multi-agent-audit EVIDENCE=results/usage-smoke
 make test
 make lint
 ```
 
-The mock run uses four workers, a shared limit of 12 Searches per 3 seconds,
-`quota_guard` admission, single-call `direct_quota` speculation (width `2`,
-`ACTOR=openai/gpt-4.1-mini`, `DRAFT_ACTOR=google/gemini-2.5-flash-lite`), and a
-step-4 candidate generation cutoff. It exercises
-the same quota and admission code as the HTTP runner with mock Search and
-inference. The audit checks the saved execution and quota records. Each run
-needs a fresh output directory. Mock timings serve as functional checks.
-The optional HTTP gateway test requires `.[live]`. Two reference checks
-require the separate pinned upstream Git checkout described in the
-[extended runbook](docs/RUNBOOK.md).
+`make setup` creates a Python environment and builds and installs the package.
+The compile command checks Python bytecode. `make prepare` downloads the pinned
+public HotpotQA reproduction fixtures for the full test suite.
 
-To compare policies offline without downloading the HotpotQA runner, install
-with `make setup` and run the synthetic discrete-event replay:
+## 2. Run without API keys
 
-```sh
-.venv/bin/python -m quota_spec.cli --agents 4 --capacity 3 --window-s 10 \
-  --skip-reference --output results/synthetic
+This demo checks the full workflow on a small input.
+
+```bash
+make indexed-offline OUTPUT=results/staff-demo
 ```
 
-The synthetic replay writes `metrics.json` and policy event logs. It uses
-generated task traces. Use `make offline OUTPUT=results/single-agent-smoke`
-for the separate single-agent HotpotQA mechanics check after preparation.
+This uses simulated model replies. It writes `results/staff-demo/REPORT.md`,
+plots, search logs, and quota checks. Use a new output directory for each
+fresh run. The HotpotQA search corpus is in the repository.
 
-## 3. Run optional live HotpotQA experiments
+### Reproduce the archived QA and Kev study
 
-Set `OPENROUTER_API_KEY` in your shell or copy `.env.example` to `.env`, fill it
-in and load it with `set -a; source .env; set +a`. The live runner uses paid
-actor and candidate generation calls and public Wikipedia Search.
+Use the saved `local-qa-kev-release.tar.gz` and `local-qa-kev-source.patch`.
+The archive holds measured QA traces, Kev replies and timing, experiment
+settings, and expected results. Use a separate clean clone for exact
+reproduction. Set `ARTIFACTS` to the directory containing both files.
 
-```sh
-make multi-agent-live COUNT=8 MAX_USD=.50 OUTPUT=results/usage-live
-make multi-agent-audit EVIDENCE=results/usage-live
+```bash
+git checkout --detach 8e95e8556a09c123d5517420ff88d378f337270a
+git apply "$ARTIFACTS/local-qa-kev-source.patch"
+make setup
+ARCHIVE=results/staff-input
+REPEAT=results/staff-replay
+mkdir -p "$ARCHIVE"
+tar -xzf "$ARTIFACTS/local-qa-kev-release.tar.gz" -C "$ARCHIVE"
+(cd "$ARCHIVE" && shasum -a 256 -c SHA256SUMS)
 ```
 
-Override `POLICY=no_speculation` or `POLICY=current_capacity` to run the
-controls with the same worker and quota settings. Set
-`GENERATION_STEP_BUDGET=` to compare against unrestricted generation.
-The direct CLI lists the full options:
+```bash
+.venv/bin/python -m quota_spec.experiments \
+  --data "$ARCHIVE/traces" \
+  --forecast-banks "$ARCHIVE/forecasts/kev-task.json" \
+                   "$ARCHIVE/forecasts/kev-history.json" \
+                   "$ARCHIVE/forecasts/kev-progress.json" \
+                   "$ARCHIVE/forecasts/kev-no_history.json" \
+                   "$ARCHIVE/forecasts/kev-no_progress.json" \
+  --frozen-config "$ARCHIVE/study/frozen_config.json" \
+  --no-plots --output "$REPEAT"
 
-```sh
-.venv/bin/python -m quota_spec.multi_agent --help
+for file in runs.json comparisons.json metric_comparisons.json calibration.json forecast_calibration.json; do
+  cmp "$ARCHIVE/study/$file" "$REPEAT/$file" || exit 1
+  printf 'Matched %s\n' "$file"
+done
 ```
 
-`QuotaGuard` uses only three non-predictive rules over instantaneous scheduler
-state (yield on queued required work or empty quota, proportional
-reachable-peer reserve plus rank margins for candidates 2+, and AIMD
-queue-wait backoff across windows) with no demand-forecast model, training
-data, or predictor API key. Recent-usage admission (`usage_reserve`) also requires
-no forecast key. For Jev and history-only configurations, see the
-[multi-agent integration guide](docs/MULTI_AGENT_CONTEXT_2026-11-15.md)
-and [API setup](docs/API_SETUP.md). Jev requires its own key and a completed
-history bank. The forecast cap partitions the total spend for Jev runs.
+The run produces 1,080 result rows. Each of the five files should match the
+archive. [Evaluation notes](docs/LOCAL_EVALUATION.md)
 
-## Results and reproduction
+To collect fresh data without provider keys, start the
+[local QA and Kev servers](docs/MODEL_ACCESS.md#local-qa-and-kev-setup)
+and use the QA and Kev variables listed there. Check both servers before collecting fresh data.
 
-After the 3-rule `QuotaGuard` refactor (`quota_guard` + `direct_quota`,
-`openai/gpt-4.1-mini` actor, `google/gemini-2.5-flash-lite` draft, Wikipedia
-Search), both offline fixed-path replay and live congested/tight runs confirm
-gains over `no_speculation` and unguarded `current_capacity + direct`:
+```bash
+set -a
+. ./.env
+set +a
+.venv/bin/python -m quota_spec.preflight --probe qa kev --output results/staff-local-access
+.venv/bin/python -m quota_spec.pipeline --backend http --predictors kev \
+  --count 100 --window-s 0.4 --max-requests 3500 \
+  --live-count 4 --fidelity-count 4 --output results/staff-local-study
+```
 
-- **Fixed-path 80-tape replay (5 seeds, `FrozenReplay`):** `quota_guard` beats
-  both baselines at `4w C=12/3s` (`6.049s` vs `6.164s` / `6.385s`), `4w C=8/5s`
-  with `3s` Search (`13.260s` vs `14.357s` / `15.229s`), and `8w C=12/3s` with
-  `3s` Search (`12.897s` vs `14.357s` / `13.067s`), while avoiding unguarded
-  starvation collapses at tight `4w C=6/4s` (`9.228s` tie vs `13.371s`) and
-  native `8w C=12/3s` (`6.903s` vs `10.426s`).
-- **Live 8 workers, `C=12/3s` (`offset=510`, `n=16`):** **`8.367s`** mean
-  (`-24.8%` vs `11.123s` `no_speculation`, `-17.1%` vs `10.098s` unguarded
-  `direct`), **`23.387s`** batch (`-51.0%` / `-17.5%`), **`22/30 = 73.3%`**
-  hits (`0.000s` wait, best EM/F1 `0.6875 / 0.6971`).
-- **Live 4 workers, tight `C=6/4s` (`offset=498`, `n=12`):** **`11.133s`** mean
-  (`-6.0%` vs `11.848s` `no_speculation`, `-20.1%` vs `13.931s` unguarded
-  `direct` with `1.433s` wait), **`37.219s`** batch (`-15.8%` / `-20.4%`),
-  **`6/6 = 100.0%`** hits (`0` unused, `49` claims `< 55` baseline, lowest spend
-  `$0.04858`).
-- **Live 4 workers, abundant `C=12/3s` (`offset=482`, `n=16`):** `0.000s` wait
-  in all arms; `direct_quota_guard` trims wasted prefetches vs unguarded
-  (`21/49 = 42.9%` hits vs `26/70 = 37.1%`), though OpenRouter actor step and
-  latency variance (`89` vs `85` steps, `155.74s` vs `136.21s` actor sum) left
-  mean time at `12.453s` vs `11.045s` `no_speculation` (see earlier 5-arm cohorts
-  `offset=438`, `454`, `470` in the report as well).
+Fresh model and wall-clock measurements can differ from the saved run.
 
-See [the Dec 1 `direct_quota` + `QuotaGuard` report](docs/DIRECT_QUOTA_GUARD_2026-12-01.md)
-and [Nov 30 `direct` + `QuotaGuard` baseline](docs/DIRECT_QUOTA_GUARD_2026-11-30.md)
-for full tables and saved audit summaries. Historical demand-forecasting studies
-remain archived below:
+## 3. Run with a Jev API key
 
-- [Simplified LM quota awareness (`direct_quota`) + QuotaGuard (Dec 1)](docs/DIRECT_QUOTA_GUARD_2026-12-01.md)
-- [Direct speculation and non-predictive QuotaGuard (Nov 30)](docs/DIRECT_QUOTA_GUARD_2026-11-30.md)
-- [Recent-usage, refill-demand and Jev comparison](docs/REFILL_RESERVE_2026-11-29.md)
-- [Pinned calibrated Jev confirmation](docs/QUOTA_WINS_2026-11-15.md)
-- [Combined quota and team planner study](docs/QUOTA_TEAM_TEST_2026-11-17.md)
-- [Capture, dataset preparation and matched replay](docs/CAPTURE_REPLAY.md)
-- [Architecture](docs/ARCHITECTURE.md), [extended runbook](docs/RUNBOOK.md)
-  and [research handoff](next_steps.md)
+The proposal allows the history and Kev study when Jev access is unavailable. To try Jev,
+create a key in the [TypeSafe console](https://console.typesafe.ai/) and put it
+in the repo's ignored `.env`. Keep the key out of Git and `.env.example`.
 
-The archived HotpotQA matrices require saved actor and Search recordings.
-Their reports list the input paths and exact commands. Raw recordings in
-`results/` are local research data and must be supplied separately to reproduce
-those numbers. The mock and synthetic runs above work from a fresh checkout
-without those recordings. Keep credentials in environment variables or the
-ignored `.env` file.
+```bash
+test -f .env || cp .env.example .env
+```
 
-## Code map
+Set these lines in `.env`. Replace the blank value with your own key.
 
-| Component | Source |
-| --- | --- |
-| Live workers and shared Search coordinator | [multi_agent.py](src/quota_spec/multi_agent.py), [context_engine.py](src/quota_spec/context_engine.py) |
-| Fixed-window quota and reserve policies | [quota.py](src/quota_spec/quota.py), [policies.py](src/quota_spec/policies.py) |
-| Predictive admission and refill-demand study | [admission.py](src/quota_spec/admission.py), [refill_reserve.py](src/quota_spec/refill_reserve.py), [refill_study.py](src/quota_spec/refill_study.py) |
-| Fixed-path replay and live audit | [frozen_replay.py](src/quota_spec/frozen_replay.py), [live_context_audit.py](src/quota_spec/live_context_audit.py) |
+```dotenv
+TYPESAFE_API_KEY=
+JEV_BASE_URL=https://api.typesafe.ai
+JEV_MODEL=jev-latest
+```
+
+```bash
+set -a
+. ./.env
+set +a
+.venv/bin/python -m quota_spec.preflight --probe jev --output results/staff-jev-access
+```
+
+If the probe reports a missing key, confirm that the variable is named
+`TYPESAFE_API_KEY` and reload `.env` in the shell used to run the probe.
+If TypeSafe returns HTTP 401, check the key in the console. If it returns HTTP
+402, check the organization's available credits. Use the host shown above as
+the base URL. The code appends the request path. If access is unavailable,
+follow step 2 to reproduce the archived study. [TypeSafe API](https://docs.typesafe.ai/api/system-one) ·
+[TypeSafe billing help](https://help.typesafe.ai/articles/5505198974)
+
+To test Jev against the same QA traces, use the archive from step 2.
+First check the request count. The preview makes no model calls.
+
+```bash
+.venv/bin/python -m quota_spec.forecast_bank \
+  --data "$ARCHIVE/traces" --backends jev --contexts progress \
+  --output results/staff-jev-bank
+```
+
+After checking the count, set `JEV_REQUEST_LIMIT` to an approved cap before collecting forecasts.
+
+```bash
+.venv/bin/python -m quota_spec.forecast_bank \
+  --data "$ARCHIVE/traces" --backends jev --contexts progress \
+  --max-requests "$JEV_REQUEST_LIMIT" --execute --output results/staff-jev-bank
+
+.venv/bin/python -m quota_spec.experiments \
+  --data "$ARCHIVE/traces" --window-s 0.4 --samples 8 --seeds 7 17 27 37 47 \
+  --forecast-banks "$ARCHIVE/forecasts/kev-progress.json" \
+                   results/staff-jev-bank/jev-progress.json \
+  --output results/staff-jev-study
+```
+
+This is a separate study. It writes the results to
+`results/staff-jev-study/`. A hosted QA model would also require
+`QA_CHAT_URL`, `QA_MODEL`, and the provider's `QA_API_KEY` in `.env`.
+Those settings are needed only for a new QA collection.
+[Model setup and troubleshooting](docs/MODEL_ACCESS.md)
+
+## 4. Compare action validity and early search guesses
+
+Start the local QA server with the settings in the
+[model guide](docs/MODEL_ACCESS.md#local-qa-and-kev-setup). The commands below
+take HotpotQA rows 200 to 299, beyond the first 200 rows used in the original
+study. The collector splits the tasks by their IDs before running the model.
+Use the same corpus, tasks and model for both prompts.
+
+```bash
+.venv/bin/python -m quota_spec.collect --count 100 --source-offset 200 \
+  --output results/qa-wrapup-input
+
+QA_ACTION_PROMPT=indexed QA_RECOVER_ACTIONS=1 QA_FINAL_FORMAT=plain \
+  .venv/bin/python -m quota_spec.collect_qa --backend http --count 100 \
+    --data results/qa-wrapup-input --output results/qa-wrapup-indexed
+
+QA_ACTION_PROMPT=structured QA_RECOVER_ACTIONS=1 QA_FINAL_FORMAT=plain \
+  .venv/bin/python -m quota_spec.collect_qa --backend http --count 100 \
+    --data results/qa-wrapup-input --output results/qa-wrapup-structured
+
+.venv/bin/python -m quota_spec.benchmark \
+  --data results/qa-wrapup-indexed --qa-baseline results/qa-wrapup-structured \
+  --candidate-variant menu --output results/qa-wrapup-bench
+```
+
+The benchmark pairs answer scores and reports first-try validity.
+It compares guesses and scheduling on the fixed indexed traces. It saves
+exact matches for new searches, lead time, reuse, quota checks, and latency
+across six load profiles. Use a fresh output directory for each run.
+
+For a live check, use the rebuilt development traces so the history
+predictor learns the menu guesser's reuse rate.
+
+```bash
+CHARGE=$(.venv/bin/python -c 'import json; print(json.load(open("results/qa-wrapup-bench/summary.json"))["history_decision_charge_s"])')
+QA_ACTION_PROMPT=indexed QA_RECOVER_ACTIONS=1 QA_FINAL_FORMAT=plain \
+QUOTA_PREDICTOR=history QUOTA_HISTORY=results/qa-wrapup-bench/menu-development.json \
+QUOTA_HORIZON_S=.4 QUOTA_SAMPLES=8 QUOTA_OVERHEAD_S="$CHARGE" \
+  .venv/bin/python -m quota_spec.qa --backend http --data results/qa-wrapup-input \
+    --policy predictive --agents 4 --count 4 --window-s .4 \
+    --candidate-generator menu --nonblocking-admission --output results/qa-wrapup-live
+```
+
+[Experiment notes](docs/EXPERIMENTS.md)
+
+## 5. Compare the combined scheduler with both branches
+
+The combined policy uses the indexed query menu and the cleanup branch's
+refill reserve. It uses development traces to estimate how many required
+searches active agents may issue before the next refill. Required searches
+keep priority while optional decisions run.
+
+Reproduce the comparison without API keys or new model requests.
+
+```bash
+.venv/bin/python -m quota_spec.refill_comparison \
+  --traces docs/evidence/indexed-refill/traces.json \
+  --fixed-charges-from docs/evidence/indexed-refill/summary.json \
+  --output results/indexed-refill-repeat
+cmp docs/evidence/indexed-refill/summary.json results/indexed-refill-repeat/summary.json
+```
+
+Omit `--fixed-charges-from` to measure decision time on your machine. The
+comparison uses 50 development and 50 held-out indexed QA paths. The policy
+comparisons use the same required searches, candidate timings, and arrival
+orders. The cleanup comparison uses its default recent-usage reserve on these
+paths. The output includes latency, deadline misses, reuse, unused calls, and
+quota checks for all 150 runs.
+
+Try the combined policy on the local gateway with the mock QA model.
+
+```bash
+.venv/bin/python -m quota_spec.qa --backend mock --policy refill_reserve \
+  --candidate-generator menu --nonblocking-admission --output results/refill-mock
+```
+
+For a fresh indexed QA run, set `QUOTA_HISTORY` to the rebuilt development
+trace file and `QUOTA_REFILL_SPILL_LIMIT` to the development-tuned limit in
+the summary. The original HotpotQA runtime still runs with
+`make offline OUTPUT=results/hotpot-demo`. Use `--candidate-backend http`
+and the `SPECULATOR_*` settings for the separate HTTP draft model in the
+indexed QA runner.
+
+[Combined benchmark results](docs/evidence/indexed-refill/summary.json)
+
+## 6. Reproduce the arrival-aware reserve test
+
+The arrival-aware policy keeps one quota slot available for incoming work
+while there is room for more active workers. In a submitted batch it uses the
+number of tasks waiting to start. On an open stream it uses the most recent
+observed task start. The open-stream grace period was selected using the
+original 50 development traces and is one quarter of a refill window.
+
+The after-merge experiments evaluate the old 50 held-out questions and 40
+fresh held-out questions from HotpotQA rows 300 to 379. The fresh paths came
+from the local indexed QA model. Both evaluations use the same development
+data, charges, and policy settings. The benchmark pairs five orders per
+profile and reruns whole-question bootstrap samples for the four-agent burst,
+staggered, and slower-search settings.
+
+```bash
+EVIDENCE=docs/evidence/indexed-refill
+.venv/bin/python -m quota_spec.refill_comparison --arrival-aware \
+  --traces "$EVIDENCE/traces.json" \
+  --fixed-charges-from "$EVIDENCE/arrival-original.json" \
+  --output results/arrival-original-repeat
+.venv/bin/python -m quota_spec.refill_comparison --arrival-aware \
+  --traces "$EVIDENCE/traces.json" \
+  --fixed-charges-from "$EVIDENCE/arrival-original.json" \
+  --confirmation-traces "$EVIDENCE/arrival-confirmation-traces.json" \
+  --output results/arrival-confirmation-repeat
+cmp "$EVIDENCE/arrival-original.json" results/arrival-original-repeat/summary.json
+cmp "$EVIDENCE/arrival-confirmation.json" results/arrival-confirmation-repeat/summary.json
+```
+
+The open-stream and known-submission runs use the same worker start times.
+Only the known-submission run exposes the count of already submitted tasks
+waiting for a worker. Both hold the QA paths and candidate timings fixed.
+
+To check the batch path through the gateway without API keys, run:
+
+```bash
+.venv/bin/python -m quota_spec.qa --backend mock --policy arrival_refill_reserve \
+  --agents 4 --count 8 --window-s .4 --candidate-generator menu \
+  --output results/arrival-refill-mock
+```
+
+The CLI uses `--agents` as the worker limit. With the HTTP gateway, set
+`QUOTA_POLICY=arrival_refill_reserve` and `QUOTA_REFILL_WORKERS` for your
+worker limit. Set `QUOTA_HISTORY` to development-only QA traces.
+
+[Original cohort results](docs/evidence/indexed-refill/arrival-original.json) ·
+[Fresh cohort results](docs/evidence/indexed-refill/arrival-confirmation.json)

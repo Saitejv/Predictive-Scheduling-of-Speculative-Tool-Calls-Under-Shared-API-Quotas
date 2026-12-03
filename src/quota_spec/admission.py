@@ -27,10 +27,11 @@ class AdmissionConfig:
     epsilon: float = 0.05
     overhead_s: float = 0.001
     seed: int = 7
+    nonblocking_admission: bool = False
     nonblocking: bool = False
 
     def __post_init__(self):
-        if type(self.nonblocking) is not bool:
+        if type(self.nonblocking) is not bool or type(self.nonblocking_admission) is not bool:
             raise ValueError("nonblocking must be boolean")
         positive_int(self.samples, "samples")
         positive_int(self.max_calls, "max_calls")
@@ -96,6 +97,7 @@ def rollout(
     overhead_s: float,
     horizon_s: float,
     *,
+    nonblocking_admission=False,
     block_owner=True,
 ):
     """Censored projected chain completion; retain spent quota until actual refill.
@@ -111,10 +113,15 @@ def rollout(
     quota = FixedWindowQuota(snapshot.capacity, snapshot.window_s)
     quota.remaining(state.now_s)
     quota.used = snapshot.capacity - state.quota_remaining
+    decision_window = quota.window_index
+    dispatch_at = state.now_s + overhead_s
     cache = {(e.task_id, e.call): e.finish_s for e in snapshot.executions}
     queue = []
     serial = 0
     finishes = {a.task_id: state.now_s for a in snapshot.agents}
+    prediction_stale = nonblocking_admission and any(
+        state.now_s < e.finish_s <= dispatch_at for e in snapshot.executions
+    )
 
     def push(
         ready,
@@ -124,6 +131,7 @@ def rollout(
         index,
         *,
         waiting=False,
+        priority=1,
         original_ready=None,
         original_serial=None,
     ):
@@ -133,7 +141,7 @@ def rollout(
             queue,
             (
                 ready,
-                0 if waiting else 1,
+                0 if waiting else priority,
                 ready if original_ready is None else original_ready,
                 serial if original_serial is None else original_serial,
                 tid,
@@ -149,7 +157,7 @@ def rollout(
         own = scenario[state.task_id]
         duration = own[0].duration_s if own else 1.0
         # Charge dispatch in its actual window, after prediction completes.
-        push(state.now_s + overhead_s, state.task_id, state.candidate, duration, -2)
+        push(dispatch_at, state.task_id, state.candidate, duration, -2, priority=2)
     known = {q.task_id: q for q in snapshot.required}
     for agent in snapshot.agents:
         chain = scenario[agent.task_id]
@@ -177,15 +185,30 @@ def rollout(
         elif chain:
             d = chain[0]
             ready = state.now_s + d.delay_s
-            if block_owner and agent.task_id == state.task_id:
-                ready = max(ready, state.now_s + overhead_s)
-            push(ready, agent.task_id, d.call, d.duration_s, 0)
+            if (
+                block_owner
+                and not nonblocking_admission
+                and agent.task_id == state.task_id
+                and ready <= dispatch_at
+            ):
+                push(dispatch_at, agent.task_id, d.call, d.duration_s, 0, priority=3)
+            else:
+                push(ready, agent.task_id, d.call, d.duration_s, 0)
     while queue:
         ready, _, original_ready, original_serial, tid, call, duration, index = heapq.heappop(queue)
         if index == -2:
-            if ready <= end and (tid, call) not in cache and quota.consume(ready):
+            if (
+                ready <= end
+                and not prediction_stale
+                and (tid, call) not in cache
+                and quota.remaining(ready)
+                and quota.window_index == decision_window
+                and quota.consume(ready)
+            ):
                 cache[tid, call] = ready + duration
             continue
+        if nonblocking_admission and ready <= dispatch_at:
+            prediction_stale = True
         if ready > end:
             finishes[tid] = censored
             continue
@@ -249,23 +272,15 @@ class PredictiveAdmission:
                 for a in state.snapshot.agents
                 if a.deadline_s is not None and a.deadline_s <= state.now_s + self.config.horizon_s
             }
+            rollout_options = {
+                "overhead_s": simulation_overhead,
+                "horizon_s": self.config.horizon_s,
+                "nonblocking_admission": self.config.nonblocking_admission,
+                "block_owner": not self.config.nonblocking,
+            }
             for scenario in scenarios:
-                rejected = rollout(
-                    state,
-                    scenario,
-                    False,
-                    simulation_overhead,
-                    self.config.horizon_s,
-                    block_owner=not self.config.nonblocking,
-                )
-                admitted = rollout(
-                    state,
-                    scenario,
-                    True,
-                    simulation_overhead,
-                    self.config.horizon_s,
-                    block_owner=not self.config.nonblocking,
-                )
+                rejected = rollout(state, scenario, False, **rollout_options)
+                admitted = rollout(state, scenario, True, **rollout_options)
                 owner_gains.append(rejected[state.task_id] - admitted[state.task_id])
                 gains.append(
                     sum(

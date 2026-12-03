@@ -14,4 +14,18 @@ data/raw/
 .ruff_cache/
 build/
 dist/
-/CSE 585 - Inference_ Disaggregation and Fusion - Google Slides.pdf
+
+# LaTeX build files. Keep the report and poster PDFs.
+docs/report/*.aux
+docs/report/*.fdb_latexmk
+docs/report/*.fls
+docs/report/*.log
+docs/report/*.out
+docs/report/*.synctex.gz
+docs/poster/*.aux
+docs/poster/*.fdb_latexmk
+docs/poster/*.fls
+docs/poster/*.log
+docs/poster/*.out
+docs/poster/*.synctex.gz
+docs/poster/~$*.pptx

@@ -22,10 +22,10 @@ MULTI_AGENT_ARGS = --policy $(POLICY) --speculation-planner $(SPECULATION_PLANNE
 FORECAST_MAX_USD ?= .10
 PAID_SOURCE ?= results/hotpot-live-audit/source-snapshot
 
-.PHONY: setup prepare test test-baseline test-extensions lint offline live capture report export reference single-agent-check throughput-check multi-agent-offline multi-agent-live multi-agent-audit
+.PHONY: setup prepare test test-baseline test-extensions lint offline indexed-offline preflight live capture report export reference single-agent-check throughput-check multi-agent-offline multi-agent-live multi-agent-audit
 setup:
 	python3 -m venv .venv
-	$(PYTHON) -m pip install -e '.[paper,analysis,dev]'
+	$(PYTHON) -m pip install -e '.[paper,live,analysis,dev]'
 prepare:
 	$(PYTHON) -m quota_spec.upstream
 test:
@@ -37,6 +37,10 @@ test-extensions:
 lint:
 	$(RUFF) check src tests scripts
 	$(RUFF) format --check src tests scripts
+indexed-offline:
+	$(PYTHON) -m quota_spec.pipeline --backend mock --predictors mock --count 20 --window-s .1 --seeds 7 17 --samples 4 --fidelity-count 4 --output $(OUTPUT)
+preflight:
+	$(PYTHON) -m quota_spec.preflight --output results/access-offline
 offline:
 	$(PYTHON) -m quota_spec.hotpot_runtime --backend mock --count 2 --output $(OUTPUT)
 live:

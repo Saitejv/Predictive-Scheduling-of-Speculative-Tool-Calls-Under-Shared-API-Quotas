@@ -1,0 +1,14 @@
+{
+  "setting": 5,
+  "seed": 27,
+  "batch": 7,
+  "owner_task_id": "5ae33c4d5542992f92d82262",
+  "waiter_task_id": "5adccd795542990d50227d2c",
+  "speculative_dispatch_s": 0.00400054098200053,
+  "full_rejection_s": 0.00400054098200053,
+  "required_ready_s": 0.1898123340215534,
+  "own_required_dispatch_s": 0.4,
+  "full_required_dispatch_s": 0.1898123340215534,
+  "added_wait_s": 0.21018766597844663,
+  "window_s": 0.4
+}

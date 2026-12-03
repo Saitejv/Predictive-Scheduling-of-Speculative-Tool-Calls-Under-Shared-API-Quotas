@@ -318,6 +318,7 @@ class HTTPDraftTests(unittest.IsolatedAsyncioTestCase):
                     count=2,
                     backend="http",
                     model_factory=lambda: HTTPQA(**main_options),
+                    candidate_backend="http",
                     speculator_options=draft_options,
                 )
             self.assertNotIn("PRIVATE-GOLD", json.dumps(requests))
@@ -335,6 +336,7 @@ class HTTPDraftTests(unittest.IsolatedAsyncioTestCase):
                 count=1,
                 max_calls=1,
                 model_options=main_options,
+                candidate_backend="http",
                 speculator_options=draft_options,
                 policies={"current_capacity": CurrentCapacity()},
             )
@@ -360,6 +362,7 @@ class HTTPDraftTests(unittest.IsolatedAsyncioTestCase):
                         backend="http",
                         count=2,
                         model_factory=lambda: HTTPQA(url="http://main", model="main"),
+                        candidate_backend="auto",
                     )
             self.assertFalse((root / "traces").exists())
             with self.assertRaisesRegex(ValueError, "backend=http"):

@@ -32,6 +32,7 @@ class Execution:
     speculative: bool
     used: bool = False
     done: bool = False
+    cancelled: bool = False
     started_s: float = 0.0
     waiters: list[tuple[str, int, float]] = field(default_factory=list)
     quota_required: bool = True
@@ -51,16 +52,16 @@ class ReplayResult:
 
 
 class Replay:
-    # Stable tie order: tool completion, required readiness, task/step entry,
-    # quota wakeup, then optional admission. Required work wins same-time ties.
+    # Unblocked required work wins ties with optional dispatch. An owner's
+    # deferred action publishes after its own decision has settled.
     PRIORITY = {
         "finish": 0,
-        "decision": 6,
+        "required": 1,
+        "enter": 2,
+        "refill": 3,
+        "decision": 4,
         "candidate_resume": 5,
-        "required": 2,
-        "enter": 3,
-        "refill": 4,
-        "candidate": 5,
+        "candidate": 6,
     }
 
     def __init__(
@@ -71,6 +72,8 @@ class Replay:
         *,
         required_order="fifo",
         expected_duration_s=1.0,
+        nonblocking_admission=False,
+        submitted_together=False,
     ):
         if not tasks or len({t.task_id for t in tasks}) != len(tasks):
             raise ValueError("Provide nonempty tasks with unique IDs")
@@ -81,6 +84,8 @@ class Replay:
         nonnegative(expected_duration_s, "expected_duration_s")
         self.expected_duration_s = expected_duration_s
         self.required_order = required_order
+        self.nonblocking_admission = nonblocking_admission
+        self.submitted_together = submitted_together
         FixedWindowQuota(capacity, window_s)  # Fail before beginning an experiment.
 
     def run(
@@ -110,6 +115,10 @@ class Replay:
         agents: dict[str, AgentState] = {}
         histories: dict[str, list[Call]] = {tid: [] for tid in self.tasks}
         recent_required: list[float] = []
+        last_task_started_s = None
+        pending_submissions = len(self.tasks) if self.submitted_together else None
+        blocked: set[DecisionKey] = set()
+        withheld: set[DecisionKey] = set()
         modeled_overhead = 0.0
         prediction_available = 0.0
         revision = 0
@@ -152,6 +161,15 @@ class Replay:
             finish_times[tid] = now
             log("task_finished", task_id=tid)
             agents.pop(tid, None)
+            if self.nonblocking_admission:
+                # Match the live gateway: discard the owner's registry at exit.
+                # Cancelling a dispatched tool still leaves its quota spent.
+                for key in tuple(cache):
+                    if key[0] == tid:
+                        execution = cache.pop(key)
+                        if not execution.done:
+                            execution.cancelled = True
+                            log("call_cancelled", task_id=tid, speculative=execution.speculative)
 
         def push(at: float, kind: str, payload=None) -> None:
             nonlocal serial
@@ -160,6 +178,12 @@ class Replay:
 
         def log(kind: str, **fields) -> None:
             events.append({"time_s": now, "event": kind, **fields})
+
+        def release(key: DecisionKey) -> None:
+            blocked.discard(key)
+            if key in withheld:
+                withheld.remove(key)
+                push(now, "required", key)
 
         def advance(tid: str, index: int) -> None:
             completed[tid] += 1
@@ -188,6 +212,7 @@ class Replay:
                 tool=call.tool,
                 arguments_json=call.arguments_json,
                 quota_remaining=quota.remaining(now),
+                window_index=quota.window_index,
             )
             return ex
 
@@ -223,10 +248,16 @@ class Replay:
 
         while heap:
             now, _, _, kind, payload = heapq.heappop(heap)
+            if kind == "finish" and payload.cancelled:
+                continue
             if kind in ("enter", "finish", "refill"):
                 revision += 1
             if kind == "enter":
                 tid, index = payload
+                if index == 0:
+                    last_task_started_s = now
+                    if pending_submissions is not None:
+                        pending_submissions -= 1
                 step = step_at(tid, index)
                 agents[tid] = AgentState(
                     tid,
@@ -247,8 +278,15 @@ class Replay:
                 tid, index = payload
                 step = step_at(tid, index)
                 key = (tid, index)
+                active = proposal_active(tid, index)
+                if self.nonblocking_admission and not active:
+                    log("candidate_skipped", task_id=tid, step=index, stale=True)
+                    decisions[key] = False
+                    continue
                 if now < prediction_available:
                     # The live gateway serializes prediction while tools keep running.
+                    if not self.nonblocking_admission:
+                        blocked.add(key)
                     push(prediction_available, "candidate_resume", payload)
                     continue
                 completed_executions = [ex for ex in executions if ex.done and ex.quota_required]
@@ -268,14 +306,16 @@ class Replay:
                             ex.call,
                             ex.finish_s if ex.done else max(now, ex.started_s + observed_duration),
                         )
-                        for ex in executions
-                        if ex.quota_required or not ex.done
+                        for ex in (cache.values() if self.nonblocking_admission else executions)
+                        if not ex.cancelled and (ex.quota_required or not ex.done)
                     ),
                     tuple(
                         QueuedCall(t, self.tasks[t].steps[i].required, ready)
                         for t, i, ready in queue
                     ),
                     tuple(t for t in recent_required if t >= now - self.window_s),
+                    pending_submissions=pending_submissions,
+                    last_task_started_s=last_task_started_s,
                 )
                 state = Observation(
                     now,
@@ -288,8 +328,7 @@ class Replay:
                 )
                 # Do not issue duplicate work for a call already ready or in flight.
                 eligible = (
-                    tid in agents
-                    and proposal_active(tid, index)
+                    active
                     and not queue
                     and state.quota_remaining > 0
                     and (tid, step.candidate) not in cache
@@ -310,8 +349,18 @@ class Replay:
                 overhead = getattr(policy, "overhead_s", 0.0) if details else 0.0
                 modeled_overhead += overhead
                 prediction_available = now + overhead
-                decision = (tid, index, admitted, eligible, details, revision, quota.window_index)
+                decision = (
+                    key,
+                    admitted,
+                    eligible,
+                    details,
+                    revision,
+                    quota.window_index,
+                    overhead,
+                )
                 if overhead:
+                    if not self.nonblocking_admission:
+                        blocked.add(key)
                     push(now + overhead, "decision", decision)
                 else:
                     decisions[key] = admitted
@@ -320,6 +369,8 @@ class Replay:
                         task_id=tid,
                         step=index,
                         admitted=admitted,
+                        proposed=admitted,
+                        modeled_overhead_s=overhead,
                         eligible=eligible,
                         stale=False,
                         **details,
@@ -327,8 +378,10 @@ class Replay:
                     if admitted:
                         start(tid, step.candidate, step.candidate_duration_s, True)
                         revision += 1
+                    release(key)
             elif kind == "decision":
-                tid, index, admitted, eligible, details, old_revision, window = payload
+                key, admitted, eligible, details, old_revision, window, overhead = payload
+                tid, index = key
                 remaining = quota.remaining(now)
                 stale = (
                     revision != old_revision
@@ -338,13 +391,16 @@ class Replay:
                     or bool(queue)
                     or remaining < 1
                 )
-                admitted = admitted and not stale
+                proposed = admitted
+                admitted = proposed and not stale
                 decisions[tid, index] = admitted
                 log(
                     "candidate_decided",
                     task_id=tid,
                     step=index,
                     admitted=admitted,
+                    proposed=proposed,
+                    modeled_overhead_s=overhead,
                     eligible=eligible,
                     stale=stale,
                     **details,
@@ -353,8 +409,12 @@ class Replay:
                     step = step_at(tid, index)
                     start(tid, step.candidate, step.candidate_duration_s, True)
                     revision += 1
+                release(key)
             elif kind == "required":
                 tid, index = payload
+                if payload in blocked:
+                    withheld.add(payload)
+                    continue
                 revision += 1
                 if index == len(self.tasks[tid].steps):
                     finish_task(tid)

@@ -11,27 +11,32 @@ from .artifacts import write_json  # compatibility export
 from .models import Call, Step, Task, positive_int
 from .provenance import git_state
 from .qa import HTTPQA, MockQA, answer_scores, parse_action
-from .search import SearchCorpus, sha256_json
+from .search import QA_CANDIDATE_GENERATORS, SearchCorpus, qa_candidate_query, sha256_json
 from .speculation import make_speculator, model_identity, speculative_phase
 from .workload import dump_tasks
 
 
-async def trajectory(task, corpus, model, max_calls, speculator=None):
-    speculator = (
-        speculator
-        if speculator is not None
-        else make_speculator(backend="http" if isinstance(model, HTTPQA) else "mock")
-    )
+async def trajectory(
+    task, corpus, model, max_calls, speculator=None, *, candidate_generator="legacy"
+):
     history, steps, observations = [], [], []
     started = time.perf_counter()
     for index in range(max_calls + 1):
         before = time.perf_counter()
         observed_at = before - started
-        action, candidate, generation = await speculative_phase(
-            model, speculator, task["task_context"], history, final=index == max_calls
-        )
+        if speculator is not None:
+            action, candidate, generation = await speculative_phase(
+                model, speculator, task["task_context"], history, final=index == max_calls
+            )
+        else:
+            candidate = (
+                qa_candidate_query(task["task_context"], history, candidate_generator)
+                if index < max_calls
+                else None
+            )
+            generation = time.perf_counter() - before
+            action = await model.decide(task["task_context"], history, final=index == max_calls)
         action = parse_action(action, final=index == max_calls)
-        # Late proposals are discarded; required actions never await optional inference.
         think = time.perf_counter() - before
         observations.append(
             {
@@ -96,7 +101,7 @@ async def trajectory(task, corpus, model, max_calls, speculator=None):
         "completion_s": completion,
         "observations": observations,
         "inference": list(model.records),
-        "speculator_inference": list(speculator.records),
+        "speculator_inference": list(speculator.records) if speculator is not None else [],
         "failure": None,
     }
 
@@ -108,26 +113,45 @@ async def collect(
     backend="mock",
     count=200,
     max_calls=3,
+    development_only=False,
     resume=False,
     model_options=None,
     model_factory=None,
-    candidate_backend="auto",
+    candidate_generator="legacy",
+    candidate_backend=None,
     speculator_options=None,
     speculator_factory=None,
 ):
-    positive_int(count, "count", 2)
+    positive_int(count, "count", 1 if development_only else 2)
     positive_int(max_calls, "max_calls")
     if max_calls > 16 or backend not in ("mock", "http"):
         raise ValueError("Use mock/http and at most 16 searches per task")
+    if candidate_generator not in QA_CANDIDATE_GENERATORS:
+        raise ValueError(f"Unknown QA candidate generator: {candidate_generator}")
     options = model_options or {}
     from .experiments import source_hashes
 
     factory = model_factory or (lambda: MockQA() if backend == "mock" else HTTPQA(**options))
     probe = factory()  # Validate configuration before writing anything or issuing requests.
-    draft_factory = speculator_factory or (
-        lambda: make_speculator(candidate_backend, backend=backend, options=speculator_options)
+
+    def new_speculator():
+        if speculator_factory is not None:
+            return speculator_factory()
+        if candidate_backend is not None:
+            return make_speculator(candidate_backend, backend=backend, options=speculator_options)
+
+    draft_probe = new_speculator()
+    draft_identity = model_identity(draft_probe) if draft_probe is not None else None
+    generator_identity = (
+        draft_probe.identity
+        if draft_probe is not None
+        else {
+            "legacy": "observed-top-title-v1",
+            "ranked": "observed-ranker-v1",
+            "entity": "observed-entity-v1",
+            "menu": "observed-query-menu-v1",
+        }[candidate_generator]
     )
-    draft_probe = draft_factory()
     corpus = SearchCorpus.load(data / "corpus.json")
     splits = {
         name: json.loads((data / f"{name}.json").read_text())
@@ -135,12 +159,16 @@ async def collect(
     }
     if count > sum(map(len, splits.values())):
         raise ValueError("count exceeds the available frozen tasks")
-    selected = {
-        name: rows[: count // 2 + (count % 2 if name == "evaluation" else 0)]
-        for name, rows in splits.items()
-    }
-    if sum(map(len, selected.values())) != count or any(not rows for rows in selected.values()):
-        raise ValueError("Requested balanced split is unavailable")
+    selected = (
+        {"development": splits["development"][:count], "evaluation": []}
+        if development_only
+        else {
+            name: rows[: count // 2 + (count % 2 if name == "evaluation" else 0)]
+            for name, rows in splits.items()
+        }
+    )
+    if sum(map(len, selected.values())) != count:
+        raise ValueError("Requested collection split is unavailable")
     ids = [row["task_id"] for rows in selected.values() for row in rows]
     if len(set(ids)) != count:
         raise ValueError("Task IDs must be unique and development/evaluation disjoint")
@@ -163,19 +191,26 @@ async def collect(
     config = {
         "version": 3,
         "backend": backend,
-        "speculator": model_identity(draft_probe),
+        "candidate_generator": candidate_generator,
+        "speculator": draft_identity,
         "max_calls": max_calls,
+        "development_only": development_only,
+        "selected_task_ids": ids,
         "corpus_sha256": corpus.digest,
         "selected_tasks_sha256": sha256_json(selected),
         "labels_sha256": sha256_json(labels),
         "source_manifest_sha256": sha256_json(source_manifest),
         "model": getattr(probe, "model", "mock"),
+        "model_revision": getattr(probe, "model_revision", None),
         "url": getattr(probe, "url", None),
         "timeout_s": getattr(probe, "timeout_s", None),
         "input_price": getattr(probe, "input_price", None),
         "output_price": getattr(probe, "output_price", None),
         "token_parameter": getattr(probe, "token_parameter", None),
         "max_output_tokens": getattr(probe, "max_tokens", None),
+        "final_format": getattr(probe, "final_format", None),
+        "recover_actions": getattr(probe, "recover_actions", None),
+        "action_prompt": getattr(probe, "action_prompt", None),
         "reasoning_effort": getattr(probe, "reasoning_effort", None),
         "response_format": getattr(probe, "response_format", None),
         "provider_sort": getattr(probe, "provider_sort", None),
@@ -207,7 +242,7 @@ async def collect(
                 completed[task["task_id"]] = prior
                 continue
             model = factory()
-            speculator = draft_factory()
+            speculator = new_speculator()
             if prior:
                 # Retain earlier paid failures, even when a retry subsequently succeeds.
                 attempts = output / "failed_attempts"
@@ -219,7 +254,14 @@ async def collect(
                     saved = attempts / f"{path.stem}-{index}.json"
                 write_json(saved, prior)
             try:
-                result = await trajectory(task, corpus, model, max_calls, speculator)
+                result = await trajectory(
+                    task,
+                    corpus,
+                    model,
+                    max_calls,
+                    speculator,
+                    candidate_generator=candidate_generator,
+                )
             except Exception as exc:
                 write_json(
                     path,
@@ -227,7 +269,9 @@ async def collect(
                         "task_id": task["task_id"],
                         "failure": type(exc).__name__,
                         "inference": list(model.records),
-                        "speculator_inference": list(speculator.records),
+                        "speculator_inference": list(speculator.records)
+                        if speculator is not None
+                        else [],
                     },
                 )
                 raise ValueError(
@@ -280,9 +324,8 @@ async def collect(
             "task_count": count,
             "agent": "mock-qa-v1 (synthetic)" if backend == "mock" else "http-qa-v1",
             "mock": backend == "mock",
-            "candidate_generator": draft_probe.identity,
-            "speculator": model_identity(draft_probe),
-            "proposal_timing": "Parallel with main QA; measured availability delay and barrier",
+            "candidate_generator": generator_identity,
+            "speculator": draft_identity,
             "candidate_timing": "Measured after trajectory; exact matches share required timing",
             "split_method": "Preserved source development/evaluation assignments before collection",
             "development_ids": [r["task_id"] for r in selected["development"]],
@@ -298,9 +341,10 @@ async def collect(
     )
     return {
         "tasks": count,
+        "development_only": development_only,
         "mock": backend == "mock",
         "output": str(output),
-        "candidate_generator": draft_probe.identity,
+        "candidate_generator": generator_identity,
         "speculator_failures": sum(
             bool(r.get("failure"))
             for result in completed.values()
@@ -309,6 +353,7 @@ async def collect(
         "exact_match": sum(r["exact_match"] for r in outcomes) / count
         if backend == "http"
         else None,
+        "f1": sum(r["f1"] for r in outcomes) / count if backend == "http" else None,
     }
 
 
@@ -318,9 +363,13 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("results/qa-traces"))
     parser.add_argument("--backend", choices=("mock", "http"), default="mock")
     parser.add_argument("--count", type=int, default=200)
+    parser.add_argument(
+        "--development-only", action="store_true", help="Collect a pilot from development IDs only"
+    )
     parser.add_argument("--max-calls", type=int, default=3)
+    parser.add_argument("--candidate-generator", choices=QA_CANDIDATE_GENERATORS, default="legacy")
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--timeout-s", type=float, default=30)
+    parser.add_argument("--timeout-s", type=float)
     parser.add_argument("--input-usd-per-million", type=float)
     parser.add_argument("--output-usd-per-million", type=float)
     from .speculation import add_speculator_arguments
@@ -336,6 +385,8 @@ def main():
                 candidate_backend=args.candidate_backend,
                 count=args.count,
                 max_calls=args.max_calls,
+                candidate_generator=args.candidate_generator,
+                development_only=args.development_only,
                 resume=args.resume,
                 model_options={
                     "timeout_s": args.timeout_s,

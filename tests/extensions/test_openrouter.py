@@ -165,9 +165,9 @@ class ParallelAdmissionTests(unittest.IsolatedAsyncioTestCase):
         submitted = []
 
         class RecordingGateway(Gateway):
-            async def speculate(self, task_id, call):
+            async def speculate(self, task_id, call, *, observed_agent=None):
                 try:
-                    return await super().speculate(task_id, call)
+                    return await super().speculate(task_id, call, observed_agent=observed_agent)
                 finally:
                     submitted.append(call)
 

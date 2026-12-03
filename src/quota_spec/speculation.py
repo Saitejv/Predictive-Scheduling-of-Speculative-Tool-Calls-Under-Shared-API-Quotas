@@ -177,7 +177,6 @@ def add_speculator_arguments(parser):
     parser.add_argument(
         "--candidate-backend",
         choices=("auto", "http", "mock", "heuristic"),
-        default="auto",
-        help="auto uses the small HTTP Speculator for HTTP QA, a synthetic fixture for mock QA; "
-        "heuristic explicitly selects the original generator ablation",
+        help="Use a separate parallel Speculator. auto follows the QA backend; by default use the "
+        "local candidate generator.",
     )

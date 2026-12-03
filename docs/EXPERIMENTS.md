@@ -118,9 +118,42 @@ not fabricate a completed research paper or favorable findings.
 QA live stage runs actual main-model agents (or explicit mocks) through all core
 admission policies and the selected predictors. It scores answer EM/F1, checks
 fixed-window dispatch budgets and logs waiting, unused calls and inference errors. Live deadlines are four windows after each admitted task arrival, matching replay; deadline context reaches the risk guard. Cached required calls contribute zero wait, and failed optional calls still count as unused work.
-Main-model and admission inference overlap; actions publish after both finish.
+Main-model and admission inference overlap. The legacy mode releases the next
+action when both finish. The nonblocking mode releases the action when it is
+ready and rejects a late decision. Timing still counts in inference telemetry.
 
 Live model runs are independent; answers and call sequences may differ. Use frozen
 replay for paired causal policy comparisons and live runs for integration/quality
 validation. Model API access, actual latency, cost and answer correctness can only
 be measured after credentials/endpoints are available.
+
+## Follow-up QA and scheduling benchmark
+
+Run the indexed and structured QA prompts on the same questions and model.
+Measure required searches, repeated BM25 term sets, copied prompt examples,
+validation failures, retries, answer exact match and token F1. The QA model
+gets the question and observed results. It never sees the guesser's output.
+
+Run the candidate and scheduler comparisons separately on each fixed trace
+set. Compare the candidate variants with the same recorded required
+actions and charge measured candidate generation time. Record new exact
+matches, lead time before the required call, and actual speculative reuse.
+Use burst and staggered arrivals at equal concurrency, a single-agent
+control, eight-agent bursts, a slower refill, and a slower-tool sensitivity
+case. Keep the deadline budget fixed across profiles. Charge the development
+p95 decision time for each profile, rounded up to 0.1 ms. Both guessers and
+admission comparisons within a profile use the same charge. The future-informed
+greedy run probes what the current candidates could achieve with known future
+calls. The main result uses only observed state.
+
+[Benchmark commands](../README.md#4-compare-action-validity-and-early-search-guesses)
+
+The indexed QA variant gives the model a set of at most five distinct
+queries drawn from the question and observed results. It displays their
+letters in a stable order independent of the guesser's preference.
+The model can also answer directly. A search must resolve to one offered
+query. The menu guesser starts with the full question without trailing
+punctuation if available, then uses a ranked query from observed evidence.
+This policy was selected in a development pilot before examining the new
+evaluation split. The shared menu changes the range of possible searches.
+Compare answer quality and request counts as well as action validity.

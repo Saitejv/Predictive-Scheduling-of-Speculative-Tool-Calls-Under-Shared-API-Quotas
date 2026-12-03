@@ -14,9 +14,55 @@ from .policies import (
     UsageForecastReserve,
 )
 from .prediction import HistoryPredictor
+from .refill_reserve import ArrivalReserve, RefillDemand, RefillReserve
 
 
-def configured_policy(name=None):
+def env_float(value, *names, default=None):
+    if value is not None:
+        return value
+    for name in names:
+        if raw := os.environ.get(name):
+            try:
+                return float(raw)
+            except ValueError as exc:
+                raise ValueError(f"{name} must be a number") from exc
+    return default
+
+
+def predictor_for(name, history, **options):
+    from .adapters import JevPredictor, KevPredictor, MockSystemOnePredictor
+
+    constructors = {"jev": JevPredictor, "kev": KevPredictor, "mock": MockSystemOnePredictor}
+    if name not in constructors:
+        raise ValueError(f"Unknown external predictor: {name}")
+    return constructors[name](history, **options)
+
+
+def study_live_policies(history, frozen, predictors, predictor_options):
+    config = AdmissionConfig(**frozen["admission"])
+    policies = {
+        "no_speculation": NoSpeculation(),
+        "current_capacity": CurrentCapacity(),
+        "fixed_reserve": FixedReserve(frozen["reserve"]),
+        "usage_forecast": UsageForecastReserve(),
+        "progress_order": NoSpeculation(),
+        "progress_current_capacity": CurrentCapacity(),
+        "predictive": PredictiveAdmission(history, config),
+        "own_agent_only": PredictiveAdmission(history, config, own_only=True),
+    }
+    for backend in predictors:
+        if backend == "history":
+            continue
+        for mode in ("full", "own"):
+            policies[f"{backend}_{mode}"] = PredictiveAdmission(
+                predictor_for(backend, history, context="progress", **predictor_options),
+                config,
+                own_only=mode == "own",
+            )
+    return policies
+
+
+def configured_policy(name=None, *, workers=None):
     name = name or os.environ.get("QUOTA_POLICY", "current_capacity")
     baselines = {
         "no_speculation": NoSpeculation,
@@ -27,33 +73,35 @@ def configured_policy(name=None):
     }
     if name in baselines:
         return baselines[name]()
-    if name not in ("predictive", "own_agent_only"):
+    if name not in ("predictive", "own_agent_only", "refill_reserve", "arrival_refill_reserve"):
         raise ValueError(f"Unknown QUOTA_POLICY: {name}")
-    history = HistoryPredictor.fit(
-        load_tasks(
-            json.loads(Path(os.environ.get("QUOTA_HISTORY", "data/development.json")).read_text())
-        )
+    tasks = load_tasks(
+        json.loads(Path(os.environ.get("QUOTA_HISTORY", "data/development.json")).read_text())
     )
+    if name in ("refill_reserve", "arrival_refill_reserve"):
+        arrivals = None
+        if name == "arrival_refill_reserve":
+            arrivals = ArrivalReserve(
+                workers
+                if workers is not None
+                else int(os.environ.get("QUOTA_REFILL_WORKERS", "4")),
+                env_float(None, "QUOTA_ARRIVAL_GRACE_WINDOWS", default=0.25),
+            )
+        spill_limit = 0.0 if arrivals is not None else 0.05
+        return RefillReserve(
+            RefillDemand.from_tasks(tasks),
+            env_float(None, "QUOTA_REFILL_SPILL_LIMIT", default=spill_limit),
+            arrivals=arrivals,
+        )
+    history = HistoryPredictor.fit(tasks)
     predictor_name = os.environ.get("QUOTA_PREDICTOR", "history")
     predictor = history
     if predictor_name != "history":
-        from .adapters import JevPredictor, KevPredictor, MockSystemOnePredictor
-
-        constructors = {"jev": JevPredictor, "kev": KevPredictor, "mock": MockSystemOnePredictor}
-        if predictor_name not in constructors:
-            raise ValueError(f"Unknown QUOTA_PREDICTOR: {predictor_name}")
-        options = dict(
+        predictor = predictor_for(
+            predictor_name,
+            history,
             context=os.environ.get("QUOTA_CONTEXT", "progress"),
-            timeout_s=float(os.environ.get("QUOTA_MODEL_TIMEOUT_S", "2")),
-            decision_timeout_s=float(os.environ.get("QUOTA_DECISION_TIMEOUT_S", "5")),
         )
-        for option, env in (
-            ("input_usd_per_million", "QUOTA_INPUT_USD_PER_MILLION"),
-            ("output_usd_per_million", "QUOTA_OUTPUT_USD_PER_MILLION"),
-        ):
-            if os.environ.get(env):
-                options[option] = float(os.environ[env])
-        predictor = constructors[predictor_name](history, **options)
     config = AdmissionConfig(
         samples=int(os.environ.get("QUOTA_SAMPLES", "16")),
         horizon_s=float(os.environ.get("QUOTA_HORIZON_S", "30")),

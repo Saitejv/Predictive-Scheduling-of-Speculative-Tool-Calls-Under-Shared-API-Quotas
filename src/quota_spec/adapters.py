@@ -7,12 +7,15 @@ import time
 from dataclasses import replace
 from urllib.parse import urlsplit
 
+from .configuration import env_float
 from .models import nonnegative
 from .prediction import bounded_context
 
 
 class SystemOnePredictor:
     measured_overhead = True
+    env_prefix = "QUOTA"
+    provider = "systemone"
 
     def __init__(
         self,
@@ -22,16 +25,30 @@ class SystemOnePredictor:
         model,
         api_key=None,
         context="progress",
-        timeout_s=2.0,
+        timeout_s=None,
         input_usd_per_million=None,
         output_usd_per_million=None,
         transport=None,
-        decision_timeout_s=5.0,
+        decision_timeout_s=None,
     ):
-        if input_usd_per_million is None and os.environ.get("QUOTA_INPUT_USD_PER_MILLION"):
-            input_usd_per_million = float(os.environ["QUOTA_INPUT_USD_PER_MILLION"])
-        if output_usd_per_million is None and os.environ.get("QUOTA_OUTPUT_USD_PER_MILLION"):
-            output_usd_per_million = float(os.environ["QUOTA_OUTPUT_USD_PER_MILLION"])
+        prefix = self.env_prefix
+        timeout_s = env_float(
+            timeout_s, f"{prefix}_TIMEOUT_S", "QUOTA_MODEL_TIMEOUT_S", default=2.0
+        )
+        decision_timeout_s = env_float(
+            decision_timeout_s,
+            f"{prefix}_DECISION_TIMEOUT_S",
+            "QUOTA_DECISION_TIMEOUT_S",
+            default=5.0,
+        )
+        input_usd_per_million = env_float(
+            input_usd_per_million, f"{prefix}_INPUT_USD_PER_MILLION", "QUOTA_INPUT_USD_PER_MILLION"
+        )
+        output_usd_per_million = env_float(
+            output_usd_per_million,
+            f"{prefix}_OUTPUT_USD_PER_MILLION",
+            "QUOTA_OUTPUT_USD_PER_MILLION",
+        )
         nonnegative(timeout_s, "timeout_s")
         if not 0 < timeout_s <= 60:
             raise ValueError("timeout_s must be in (0, 60]")
@@ -74,7 +91,7 @@ class SystemOnePredictor:
         self.api_key, self.context, self.timeout_s = api_key, context, timeout_s
         self.input_price, self.output_price = input_usd_per_million, output_usd_per_million
         self.transport = transport
-        self.model_revision = os.environ.get("KEV_REVISION") if model.startswith("kev") else None
+        self.model_revision = os.environ.get(f"{prefix}_REVISION") or None
         self.records = []
 
     def begin_decision(self):
@@ -141,6 +158,7 @@ class SystemOnePredictor:
         }
         payload = {"model": self.model, "state": context, "questions": questions}
         record = {
+            "provider": self.provider,
             "task_id": agent.task_id,
             "observed_at_s": state.now_s,
             "model_requested": self.model,
@@ -196,6 +214,9 @@ class SystemOnePredictor:
 
 
 class JevPredictor(SystemOnePredictor):
+    env_prefix = "JEV"
+    provider = "jev"
+
     def __init__(self, history, **kwargs):
         key = kwargs.pop("api_key", None) or os.environ.get("TYPESAFE_API_KEY")
         if not key:
@@ -211,6 +232,9 @@ class JevPredictor(SystemOnePredictor):
 
 
 class KevPredictor(SystemOnePredictor):
+    env_prefix = "KEV"
+    provider = "kev"
+
     def __init__(self, history, **kwargs):
         endpoint = kwargs.pop("base_url", None) or os.environ.get("KEV_BASE_URL")
         if not endpoint:
@@ -222,7 +246,6 @@ class KevPredictor(SystemOnePredictor):
             api_key=kwargs.pop("api_key", None) or os.environ.get("KEV_API_KEY"),
             **kwargs,
         )
-        self.model_revision = os.environ.get("KEV_REVISION")
 
 
 class MockSystemOnePredictor(SystemOnePredictor):
@@ -232,6 +255,7 @@ class MockSystemOnePredictor(SystemOnePredictor):
     """
 
     measured_overhead = False
+    provider = "mock"
 
     def __init__(self, history, **kwargs):
         import httpx

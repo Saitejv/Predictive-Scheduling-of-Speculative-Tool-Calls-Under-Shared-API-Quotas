@@ -316,7 +316,7 @@ class HTTPRegressionTests(unittest.TestCase):
         )
         policy = PredictiveAdmission(predictor, AdmissionConfig(overhead_s=0))
         task = Task("a", 0, (Step(0.001, Call.search("q"), 0.001, Call.search("q"), 0.001),))
-        result = Replay((task,), 1, 10).run(policy)
+        result = Replay((task,), 1, 10, nonblocking_admission=True).run(policy)
         self.assertGreater(result.metrics["modeled_decision_overhead_s"], 0.015)
         # A failed optional forecast must not stall the required action.
         self.assertAlmostEqual(result.metrics["mean_completion_s"], 0.002)
