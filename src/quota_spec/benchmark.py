@@ -206,6 +206,7 @@ def run_batches(
     nonblocking=False,
     timed=None,
     future_informed=False,
+    submitted_together=False,
 ):
     _, _, capacity, window, _, service = profile
     results = []
@@ -216,6 +217,7 @@ def run_batches(
             window,
             expected_duration_s=service_estimate if service is None else service,
             nonblocking_admission=nonblocking,
+            submitted_together=submitted_together,
         )
         results.append(offline_reference(replay) if future_informed else replay.run(policy))
     for result in results:

@@ -29,6 +29,7 @@ class Gateway:
         policy=None,
         expected_duration_s=0.01,
         required_order="fifo",
+        submitted_task_ids=None,
     ):
         self.tool, self.policy = tool, policy or CurrentCapacity()
         self.quota = FixedWindowQuota(capacity, window_s)
@@ -47,6 +48,8 @@ class Gateway:
         self.wakeup = None
         self.events = []
         self.agents = {}
+        self.submitted_tasks = None if submitted_task_ids is None else set(submitted_task_ids)
+        self.last_task_started_s = None
         self.active_required = {}
         self.revision = 0
         self.considered = set()
@@ -58,6 +61,12 @@ class Gateway:
 
     def log(self, event, **fields):
         self.events.append({"time_s": self.now(), "event": event, **fields})
+
+    def _activate(self, task_id, now):
+        if task_id not in self.agents:
+            if self.submitted_tasks is not None:
+                self.submitted_tasks.discard(task_id)
+            self.last_task_started_s = now
 
     async def observe(self, agent: AgentState):
         async with self.lock:
@@ -73,6 +82,7 @@ class Gateway:
                 raise ValueError("Cannot replace progress while a required call is pending")
             if agent.observed_at_s > self.now() or agent.phase_since_s > self.now():
                 raise ValueError("Future observations are forbidden")
+            self._activate(agent.task_id, self.now())
             self.agents[agent.task_id] = agent
             self.revision += 1
 
@@ -220,6 +230,7 @@ class Gateway:
                     t for t in self.recent_required if t >= now - self.quota.window_s
                 ]
                 self.recent_required.append(now)
+                self._activate(task_id, now)
                 previous = self.agents.get(task_id, AgentState(task_id, now, 0, "thinking", now))
                 self.agents[task_id] = replace(
                     previous,
@@ -260,6 +271,8 @@ class Gateway:
             if task_id in self.active_required:
                 raise ValueError("Cannot finish a task with a pending required call")
             self.agents.pop(task_id, None)
+            if self.submitted_tasks is not None:
+                self.submitted_tasks.discard(task_id)
             for key in list(self.registry):
                 if key[0] == task_id:
                     entry = self.registry.pop(key)
@@ -311,7 +324,9 @@ class Gateway:
                 now = self.now()
                 key = (task_id, call)
                 if task_id not in self.agents:
+                    self._activate(task_id, now)
                     self.agents[task_id] = AgentState(task_id, now, 0, "thinking", now)
+                    self.revision += 1
                 agent = self.agents[task_id]
                 step_key = (task_id, agent.completed_calls)
                 if (
@@ -340,6 +355,10 @@ class Gateway:
                     ),
                     tuple(QueuedCall(k[0], k[1], ready) for k, _, ready in self.queue),
                     tuple(t for t in self.recent_required if t >= now - self.quota.window_s),
+                    pending_submissions=(
+                        None if self.submitted_tasks is None else len(self.submitted_tasks)
+                    ),
+                    last_task_started_s=self.last_task_started_s,
                 )
                 observation = Observation(
                     now,

@@ -1,0 +1,4931 @@
+{
+  "method": "Paired scheduler-only replay on identical indexed QA actions and menu guesses",
+  "policy_definitions": {
+    "indexed": "Indexed parent cross-agent sampled rollout",
+    "cleanup": "Cleanup parent default usage-rate reserve, using the common replay",
+    "combined": "Indexed guesses and async replay with fitted cross-agent refill reserve",
+    "combined_own_only": "Same refill rule and spill limit using owner demand alone",
+    "no_speculation": "Shared required actions with no candidates or their generation time",
+    "arrival_aware": "Combined reserve with one slot for recent arrivals while worker slots remain",
+    "arrival_aware_known": "Combined reserve counting explicitly submitted tasks waiting to start"
+  },
+  "development_tasks": 50,
+  "evaluation_tasks": 40,
+  "input_sha256": "fcb383dfa423e7f1025b6af0e7556349decf71bc4add68180be8e0b65cef5fc0",
+  "development_seeds": [
+    3,
+    13,
+    23
+  ],
+  "evaluation_seeds": [
+    7,
+    17,
+    27,
+    37,
+    47
+  ],
+  "deadline_since_arrival_s": 1.6,
+  "bootstrap_unit": "Paired whole-seed runs over the same evaluation tasks",
+  "guess_metrics": {
+    "pre_search_steps": 111,
+    "guesses": 111,
+    "exact_matches": 41,
+    "new_required_searches": 111,
+    "new_exact_matches": 41,
+    "repeated_required_searches": 0,
+    "repeated_bm25_queries": 0,
+    "prompt_placeholder_searches": 0,
+    "terminal_guesses": 6,
+    "first_step_exact_matches": 22,
+    "later_step_new_exact_matches": 19,
+    "proposal_coverage": 1.0,
+    "median_generation_s": 2.8125010430812836e-05,
+    "median_lead_s_for_new_matches": 0.15835800000058953
+  },
+  "profiles": {
+    "single_agent": {
+      "agents": 1,
+      "capacity": 3,
+      "window_s": 0.4,
+      "arrival": "burst",
+      "overridden_service_s": null,
+      "decision_charge_s": {
+        "indexed": 0.00026,
+        "cleanup": 1e-05,
+        "combined": 1e-05,
+        "arrival": 1e-05
+      },
+      "spill_limit": 0.0,
+      "development_scores": [
+        {
+          "limit": 0.0,
+          "mean_completion_s": 1.6632812205592926
+        },
+        {
+          "limit": 0.05,
+          "mean_completion_s": 1.6632812205592926
+        },
+        {
+          "limit": 0.1,
+          "mean_completion_s": 1.6632812205592926
+        },
+        {
+          "limit": 0.2,
+          "mean_completion_s": 1.6632812205592926
+        },
+        {
+          "limit": 0.35,
+          "mean_completion_s": 1.6632812205592926
+        },
+        {
+          "limit": 0.5,
+          "mean_completion_s": 1.6632812205592926
+        }
+      ],
+      "policy_means": {
+        "no_speculation": {
+          "mean_completion_s": 1.61259246874979,
+          "p95_completion_s": 2.376876791982795,
+          "mean_required_wait_s": 0.0,
+          "p95_required_wait_s": 0.0,
+          "deadline_misses": 17,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "indexed": {
+          "mean_completion_s": 1.6125456687904807,
+          "p95_completion_s": 2.3766961341898423,
+          "mean_required_wait_s": 0.0,
+          "p95_required_wait_s": 0.0,
+          "deadline_misses": 17,
+          "unused_speculative_calls": 7.4,
+          "used_speculations": 3.6,
+          "modeled_decision_overhead_s": 0.030367999999999996,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "cleanup": {
+          "mean_completion_s": 1.6114014021750336,
+          "p95_completion_s": 2.3751011679996736,
+          "mean_required_wait_s": 0.0,
+          "p95_required_wait_s": 0.0,
+          "deadline_misses": 17,
+          "unused_speculative_calls": 18,
+          "used_speculations": 28,
+          "modeled_decision_overhead_s": 0.0011600000000000002,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined": {
+          "mean_completion_s": 1.61103352095015,
+          "p95_completion_s": 2.37372995899932,
+          "mean_required_wait_s": 0.0,
+          "p95_required_wait_s": 0.0,
+          "deadline_misses": 17,
+          "unused_speculative_calls": 59,
+          "used_speculations": 46,
+          "modeled_decision_overhead_s": 0.00109,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined_own_only": {
+          "mean_completion_s": 1.61103352095015,
+          "p95_completion_s": 2.37372995899932,
+          "mean_required_wait_s": 0.0,
+          "p95_required_wait_s": 0.0,
+          "deadline_misses": 17,
+          "unused_speculative_calls": 59,
+          "used_speculations": 46,
+          "modeled_decision_overhead_s": 0.00109,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "arrival_aware": {
+          "mean_completion_s": 1.61103352095015,
+          "p95_completion_s": 2.37372995899932,
+          "mean_required_wait_s": 0.0,
+          "p95_required_wait_s": 0.0,
+          "deadline_misses": 17,
+          "unused_speculative_calls": 59,
+          "used_speculations": 46,
+          "modeled_decision_overhead_s": 0.00109,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": 1.61103352095015,
+          "p95_completion_s": 2.37372995899932,
+          "mean_required_wait_s": 0.0,
+          "p95_required_wait_s": 0.0,
+          "deadline_misses": 17,
+          "unused_speculative_calls": 59,
+          "used_speculations": 46,
+          "modeled_decision_overhead_s": 0.00109,
+          "stale_decisions": 0,
+          "quota_valid": true
+        }
+      },
+      "combined_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": -0.0015589477996398315,
+            "low": -0.0015589477996398315,
+            "high": -0.0015589477996398315,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0031468329834751785,
+            "low": -0.0031468329834751785,
+            "high": -0.0031468329834751785,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 59.0,
+            "low": 59.0,
+            "high": 59.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 46.0,
+            "low": 46.0,
+            "high": 46.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00109,
+            "low": 0.00109,
+            "high": 0.00109,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.0015121478403306021,
+            "low": -0.0015458049254083671,
+            "high": -0.001476391580217573,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0029661751905223355,
+            "low": -0.0032404169905930758,
+            "high": -0.002417691590380855,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 51.6,
+            "low": 48.8,
+            "high": 53.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 42.4,
+            "low": 41.6,
+            "high": 43.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.02927799999999999,
+            "low": -0.029329999999999995,
+            "high": -0.029173999999999995,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.00036788122488351505,
+            "low": -0.00036788122488351505,
+            "high": -0.00036788122488351505,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0013712090003537014,
+            "low": -0.0013712090003537014,
+            "high": -0.0013712090003537014,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 41.0,
+            "low": 41.0,
+            "high": 41.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 18.0,
+            "low": 18.0,
+            "high": 18.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -7.000000000000018e-05,
+            "low": -7.000000000000018e-05,
+            "high": -7.000000000000018e-05,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_aware_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": -0.0015589477996398315,
+            "low": -0.0015589477996398315,
+            "high": -0.0015589477996398315,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0031468329834751785,
+            "low": -0.0031468329834751785,
+            "high": -0.0031468329834751785,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 59.0,
+            "low": 59.0,
+            "high": 59.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 46.0,
+            "low": 46.0,
+            "high": 46.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00109,
+            "low": 0.00109,
+            "high": 0.00109,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.0015121478403306021,
+            "low": -0.0015458049254083671,
+            "high": -0.001476391580217573,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0029661751905223355,
+            "low": -0.0032404169905930758,
+            "high": -0.002417691590380855,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 51.6,
+            "low": 48.8,
+            "high": 53.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 42.4,
+            "low": 41.6,
+            "high": 43.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.02927799999999999,
+            "low": -0.029329999999999995,
+            "high": -0.029173999999999995,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.00036788122488351505,
+            "low": -0.00036788122488351505,
+            "high": -0.00036788122488351505,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0013712090003537014,
+            "low": -0.0013712090003537014,
+            "high": -0.0013712090003537014,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 41.0,
+            "low": 41.0,
+            "high": 41.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 18.0,
+            "low": 18.0,
+            "high": 18.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -7.000000000000018e-05,
+            "low": -7.000000000000018e-05,
+            "high": -7.000000000000018e-05,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      }
+    },
+    "base": {
+      "agents": 4,
+      "capacity": 3,
+      "window_s": 0.4,
+      "arrival": "burst",
+      "overridden_service_s": null,
+      "decision_charge_s": {
+        "indexed": 0.00089,
+        "cleanup": 1e-05,
+        "combined": 3e-05,
+        "arrival": 3e-05
+      },
+      "spill_limit": 0.2,
+      "development_scores": [
+        {
+          "limit": 0.0,
+          "mean_completion_s": 1.889918265138588
+        },
+        {
+          "limit": 0.05,
+          "mean_completion_s": 1.8898725765252702
+        },
+        {
+          "limit": 0.1,
+          "mean_completion_s": 1.8898725765252702
+        },
+        {
+          "limit": 0.2,
+          "mean_completion_s": 1.8898613787452536
+        },
+        {
+          "limit": 0.35,
+          "mean_completion_s": 1.8898613787452536
+        },
+        {
+          "limit": 0.5,
+          "mean_completion_s": 1.8898613787452536
+        }
+      ],
+      "policy_means": {
+        "no_speculation": {
+          "mean_completion_s": 1.8421302636959591,
+          "p95_completion_s": 2.6459470673941543,
+          "mean_required_wait_s": 0.08271632250312401,
+          "p95_required_wait_s": 0.3388332673948027,
+          "deadline_misses": 26,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "indexed": {
+          "mean_completion_s": 1.8767689122853917,
+          "p95_completion_s": 2.6566630170005374,
+          "mean_required_wait_s": 0.09519054967928409,
+          "p95_required_wait_s": 0.3618280602071901,
+          "deadline_misses": 27.4,
+          "unused_speculative_calls": 3.2,
+          "used_speculations": 1.6,
+          "modeled_decision_overhead_s": 0.069064,
+          "stale_decisions": 7.6,
+          "quota_valid": true
+        },
+        "cleanup": {
+          "mean_completion_s": 1.9633813562997093,
+          "p95_completion_s": 2.6644672167941463,
+          "mean_required_wait_s": 0.1267165851204495,
+          "p95_required_wait_s": 0.4085206001938787,
+          "deadline_misses": 32.6,
+          "unused_speculative_calls": 9.2,
+          "used_speculations": 20.8,
+          "modeled_decision_overhead_s": 0.000476,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        },
+        "combined": {
+          "mean_completion_s": 1.8421462870907417,
+          "p95_completion_s": 2.645968784192228,
+          "mean_required_wait_s": 0.08269042663611287,
+          "p95_required_wait_s": 0.338752143206075,
+          "deadline_misses": 26,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.002406,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined_own_only": {
+          "mean_completion_s": 1.966517503779789,
+          "p95_completion_s": 2.644694992189179,
+          "mean_required_wait_s": 0.12773494622495496,
+          "p95_required_wait_s": 0.4115001999947709,
+          "deadline_misses": 33.2,
+          "unused_speculative_calls": 10.8,
+          "used_speculations": 15,
+          "modeled_decision_overhead_s": 0.001866,
+          "stale_decisions": 0.6,
+          "quota_valid": true
+        },
+        "arrival_aware": {
+          "mean_completion_s": 1.8421462870907417,
+          "p95_completion_s": 2.645968784192228,
+          "mean_required_wait_s": 0.08269042663611287,
+          "p95_required_wait_s": 0.338752143206075,
+          "deadline_misses": 26,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.002406,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": 1.8421462870907417,
+          "p95_completion_s": 2.645968784192228,
+          "mean_required_wait_s": 0.08269042663611287,
+          "p95_required_wait_s": 0.338752143206075,
+          "deadline_misses": 26,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.002406,
+          "stale_decisions": 0,
+          "quota_valid": true
+        }
+      },
+      "combined_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 1.602339478270487e-05,
+            "low": 1.1752349601001911e-05,
+            "high": 2.025381007118021e-05,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 2.1716798073612154e-05,
+            "low": 0.0,
+            "high": 4.927519767079502e-05,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -2.5895867011135888e-05,
+            "low": -2.7434982391916217e-05,
+            "high": -2.4371393033309485e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -8.112418872769922e-05,
+            "low": -8.935779624152929e-05,
+            "high": -6.49575871648267e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.002406,
+            "low": 0.002364,
+            "high": 0.002448,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.03462262519464998,
+            "low": -0.046006723529499194,
+            "high": -0.023212572699936505,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.010694232808309589,
+            "low": -0.034813899029977516,
+            "high": 0.0027312006050487446,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.012500123043171215,
+            "low": -0.016594712680933564,
+            "high": -0.008385383405414318,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.02307591700111513,
+            "low": -0.052123500187299186,
+            "high": -0.0052849672094453124,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -1.4,
+            "low": -2.4,
+            "high": -0.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -3.2,
+            "low": -3.8,
+            "high": -2.6,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.6,
+            "low": -2.6,
+            "high": -0.6,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.06665800000000001,
+            "low": -0.06793400000000001,
+            "high": -0.065376,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -7.6,
+            "low": -9.6,
+            "high": -5.6,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.12123506920896757,
+            "low": -0.12770190773866483,
+            "high": -0.11476823067927029,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.018498432601918503,
+            "low": -0.05536309800983883,
+            "high": 0.012520016611087925,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04402615848433663,
+            "low": -0.04635074458872641,
+            "high": -0.04170157237994686,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.06976845698780372,
+            "low": -0.08844677459390357,
+            "high": -0.05010434859548687,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -6.6,
+            "low": -7.4,
+            "high": -5.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -9.2,
+            "low": -10.2,
+            "high": -8.4,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -20.8,
+            "low": -21.6,
+            "high": -19.8,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00193,
+            "low": 0.0018939999999999999,
+            "high": 0.001968,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.2,
+            "low": -0.6,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.1243712166890473,
+            "low": -0.15310490791927442,
+            "high": -0.09563752545882016,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0012737920030486017,
+            "low": -0.054088306619087326,
+            "high": 0.06854111543740142,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04504451958884209,
+            "low": -0.05540063054021345,
+            "high": -0.03468840863747073,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.07274805678869589,
+            "low": -0.08853378219297148,
+            "high": -0.05601207379368121,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -7.2,
+            "low": -8.8,
+            "high": -5.4,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -10.8,
+            "low": -12.2,
+            "high": -9.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -15.0,
+            "low": -15.6,
+            "high": -14.4,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0005399999999999999,
+            "low": 0.000414,
+            "high": 0.0006299999999999998,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.6,
+            "low": -1.4,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_aware_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 1.602339478270487e-05,
+            "low": 1.1752349601001911e-05,
+            "high": 2.025381007118021e-05,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 2.1716798073612154e-05,
+            "low": 0.0,
+            "high": 4.927519767079502e-05,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -2.5895867011135888e-05,
+            "low": -2.7434982391916217e-05,
+            "high": -2.4371393033309485e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -8.112418872769922e-05,
+            "low": -8.935779624152929e-05,
+            "high": -6.49575871648267e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.002406,
+            "low": 0.002364,
+            "high": 0.002448,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.03462262519464998,
+            "low": -0.046006723529499194,
+            "high": -0.023212572699936505,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.010694232808309589,
+            "low": -0.034813899029977516,
+            "high": 0.0027312006050487446,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.012500123043171215,
+            "low": -0.016594712680933564,
+            "high": -0.008385383405414318,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.02307591700111513,
+            "low": -0.052123500187299186,
+            "high": -0.0052849672094453124,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -1.4,
+            "low": -2.4,
+            "high": -0.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -3.2,
+            "low": -3.8,
+            "high": -2.6,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.6,
+            "low": -2.6,
+            "high": -0.6,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.06665800000000001,
+            "low": -0.06793400000000001,
+            "high": -0.065376,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -7.6,
+            "low": -9.6,
+            "high": -5.6,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.12123506920896757,
+            "low": -0.12770190773866483,
+            "high": -0.11476823067927029,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.018498432601918503,
+            "low": -0.05536309800983883,
+            "high": 0.012520016611087925,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04402615848433663,
+            "low": -0.04635074458872641,
+            "high": -0.04170157237994686,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.06976845698780372,
+            "low": -0.08844677459390357,
+            "high": -0.05010434859548687,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -6.6,
+            "low": -7.4,
+            "high": -5.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -9.2,
+            "low": -10.2,
+            "high": -8.4,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -20.8,
+            "low": -21.6,
+            "high": -19.8,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00193,
+            "low": 0.0018939999999999999,
+            "high": 0.001968,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.2,
+            "low": -0.6,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.1243712166890473,
+            "low": -0.15310490791927442,
+            "high": -0.09563752545882016,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0012737920030486017,
+            "low": -0.054088306619087326,
+            "high": 0.06854111543740142,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04504451958884209,
+            "low": -0.05540063054021345,
+            "high": -0.03468840863747073,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.07274805678869589,
+            "low": -0.08853378219297148,
+            "high": -0.05601207379368121,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -7.2,
+            "low": -8.8,
+            "high": -5.4,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -10.8,
+            "low": -12.2,
+            "high": -9.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -15.0,
+            "low": -15.6,
+            "high": -14.4,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0005399999999999999,
+            "low": 0.000414,
+            "high": 0.0006299999999999998,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.6,
+            "low": -1.4,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_question_bootstrap_minus_no_speculation": {
+        "mean_completion_s": {
+          "low": 7.966732543292684e-06,
+          "high": 2.649133894006006e-05,
+          "resamples": 100
+        },
+        "p95_completion_s": {
+          "low": 0.0,
+          "high": 6.980499892961234e-05,
+          "resamples": 100
+        },
+        "deadline_misses": {
+          "low": 0,
+          "high": 0,
+          "resamples": 100
+        }
+      }
+    },
+    "four_agent_staggered": {
+      "agents": 4,
+      "capacity": 3,
+      "window_s": 0.4,
+      "arrival": "staggered",
+      "overridden_service_s": null,
+      "decision_charge_s": {
+        "indexed": 0.00148,
+        "cleanup": 1e-05,
+        "combined": 3e-05,
+        "arrival": 3e-05
+      },
+      "spill_limit": 0.0,
+      "development_scores": [
+        {
+          "limit": 0.0,
+          "mean_completion_s": 1.8252795412524139
+        },
+        {
+          "limit": 0.05,
+          "mean_completion_s": 1.8342696295791443
+        },
+        {
+          "limit": 0.1,
+          "mean_completion_s": 1.8342696295791443
+        },
+        {
+          "limit": 0.2,
+          "mean_completion_s": 1.8342696295791443
+        },
+        {
+          "limit": 0.35,
+          "mean_completion_s": 1.8342696295791443
+        },
+        {
+          "limit": 0.5,
+          "mean_completion_s": 1.8342696295791443
+        }
+      ],
+      "policy_means": {
+        "no_speculation": {
+          "mean_completion_s": 1.7164822600205516,
+          "p95_completion_s": 2.46418561719649,
+          "mean_required_wait_s": 0.037437762620094316,
+          "p95_required_wait_s": 0.19392442539916385,
+          "deadline_misses": 26.4,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "indexed": {
+          "mean_completion_s": 1.7311969361204973,
+          "p95_completion_s": 2.511553484580363,
+          "mean_required_wait_s": 0.04272084573336234,
+          "p95_required_wait_s": 0.25426104220445284,
+          "deadline_misses": 26.4,
+          "unused_speculative_calls": 1.6,
+          "used_speculations": 0.8,
+          "modeled_decision_overhead_s": 0.130832,
+          "stale_decisions": 4,
+          "quota_valid": true
+        },
+        "cleanup": {
+          "mean_completion_s": 1.7750245671597222,
+          "p95_completion_s": 2.5133146494097307,
+          "mean_required_wait_s": 0.05874687147548589,
+          "p95_required_wait_s": 0.32547305799671467,
+          "deadline_misses": 28.4,
+          "unused_speculative_calls": 5.2,
+          "used_speculations": 14.8,
+          "modeled_decision_overhead_s": 0.000682,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined": {
+          "mean_completion_s": 1.7599450794599543,
+          "p95_completion_s": 2.4883947175828505,
+          "mean_required_wait_s": 0.053210585360155216,
+          "p95_required_wait_s": 0.2709479753911729,
+          "deadline_misses": 28.4,
+          "unused_speculative_calls": 3.8,
+          "used_speculations": 9.6,
+          "modeled_decision_overhead_s": 0.00222,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined_own_only": {
+          "mean_completion_s": 1.8572618654341495,
+          "p95_completion_s": 2.555542242381489,
+          "mean_required_wait_s": 0.08842169006984382,
+          "p95_required_wait_s": 0.3736917243909557,
+          "deadline_misses": 31.8,
+          "unused_speculative_calls": 12.8,
+          "used_speculations": 20.2,
+          "modeled_decision_overhead_s": 0.001572,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        },
+        "arrival_aware": {
+          "mean_completion_s": 1.7165138013409014,
+          "p95_completion_s": 2.4642611835955175,
+          "mean_required_wait_s": 0.03741745879833258,
+          "p95_required_wait_s": 0.1938671092031292,
+          "deadline_misses": 26.4,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.002718,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": 1.7165138013409014,
+          "p95_completion_s": 2.4642611835955175,
+          "mean_required_wait_s": 0.03741745879833258,
+          "p95_required_wait_s": 0.1938671092031292,
+          "deadline_misses": 26.4,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.002718,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        }
+      },
+      "combined_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 0.04346281943940276,
+            "low": 0.027056509219051915,
+            "high": 0.06321884547933591,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.02420910038636066,
+            "low": -0.026783541604527273,
+            "high": 0.08589595916855615,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0157728227400609,
+            "low": 0.00987892641024643,
+            "high": 0.022883289707515197,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.07702354999200904,
+            "low": 0.04701139159034937,
+            "high": 0.1094363829947542,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 2.0,
+            "low": 1.4,
+            "high": 2.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 3.8,
+            "low": 2.8,
+            "high": 5.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 9.6,
+            "low": 8.2,
+            "high": 11.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00222,
+            "low": 0.0021000000000000003,
+            "high": 0.00234,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": 0.028748143339456966,
+            "low": 0.01540680479911698,
+            "high": 0.04224048229954498,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.02315876699751245,
+            "low": -0.10854379980533854,
+            "high": 0.03985869881289546,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.01048973962679287,
+            "low": 0.005690707194326268,
+            "high": 0.015342695488067982,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.016686933186720054,
+            "low": 0.002184666577959371,
+            "high": 0.038287423991714545,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 2.0,
+            "low": 1.4,
+            "high": 2.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 2.2,
+            "low": 1.2,
+            "high": 3.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 8.8,
+            "low": 7.2,
+            "high": 10.6,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.128612,
+            "low": -0.13137200000000002,
+            "high": -0.12585200000000002,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -4.0,
+            "low": -4.8,
+            "high": -3.2,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.015079487699767968,
+            "low": -0.030116895414423174,
+            "high": 0.0016792079298028728,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.024919931826880237,
+            "low": -0.11034974959620766,
+            "high": 0.06162962735979818,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.005536286115330679,
+            "low": -0.010936350302559931,
+            "high": 0.00048633933669849636,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.054525082605541744,
+            "low": -0.08322765821649239,
+            "high": -0.0258225069945911,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": -0.6,
+            "high": 0.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -1.4,
+            "low": -2.8,
+            "high": 0.4,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -5.2,
+            "low": -6.4,
+            "high": -3.8,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.001538,
+            "low": 0.0014180000000000002,
+            "high": 0.0016580000000000002,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.0973167859741952,
+            "low": -0.11306317307936835,
+            "high": -0.08629146431360275,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.06714752479863825,
+            "low": -0.13611471600597724,
+            "high": 0.0013466168020386249,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.035211104709688607,
+            "low": -0.04087504923586978,
+            "high": -0.03124375155269533,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.10274374899978281,
+            "low": -0.12705131579423326,
+            "high": -0.07913253220554897,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -3.4,
+            "low": -4.8,
+            "high": -2.4,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -9.0,
+            "low": -10.4,
+            "high": -7.6,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -10.6,
+            "low": -12.0,
+            "high": -9.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0006480000000000001,
+            "low": 0.000492,
+            "high": 0.0007740000000000001,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.2,
+            "low": -0.6,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware": {
+          "mean_completion_s": {
+            "mean": 0.043431278119052986,
+            "low": 0.02702161165341397,
+            "high": 0.06318841292928852,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.024133533987333068,
+            "low": -0.026836199208628387,
+            "high": 0.0858187015663134,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.015793126561822635,
+            "low": 0.009898020774246664,
+            "high": 0.022903993086142653,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0770808661880437,
+            "low": 0.04708094918343704,
+            "high": 0.10948253239155743,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 2.0,
+            "low": 1.4,
+            "high": 2.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 3.8,
+            "low": 2.8,
+            "high": 5.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 9.6,
+            "low": 8.2,
+            "high": 11.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.000498,
+            "low": -0.0006299999999999999,
+            "high": -0.0003659999999999999,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.2,
+            "low": -0.6,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.043431278119052986,
+            "low": 0.02702161165341397,
+            "high": 0.06318841292928852,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.024133533987333068,
+            "low": -0.026836199208628387,
+            "high": 0.0858187015663134,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.015793126561822635,
+            "low": 0.009898020774246664,
+            "high": 0.022903993086142653,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0770808661880437,
+            "low": 0.04708094918343704,
+            "high": 0.10948253239155743,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 2.0,
+            "low": 1.4,
+            "high": 2.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 3.8,
+            "low": 2.8,
+            "high": 5.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 9.6,
+            "low": 8.2,
+            "high": 11.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.000498,
+            "low": -0.0006299999999999999,
+            "high": -0.0003659999999999999,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.2,
+            "low": -0.6,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_aware_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 3.154132034977053e-05,
+            "low": 2.929384536396462e-05,
+            "high": 3.499588026896205e-05,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 7.556639902759344e-05,
+            "low": 5.09664008859545e-05,
+            "high": 9.013280214276165e-05,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -2.0303821761732953e-05,
+            "low": -2.1113722657510604e-05,
+            "high": -1.9058935304366863e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -5.7316196034662426e-05,
+            "low": -7.569918525405229e-05,
+            "high": -3.9949602796696124e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0027180000000000004,
+            "low": 0.002676,
+            "high": 0.00276,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.014683134779596018,
+            "low": -0.022873693334593614,
+            "high": -0.0062955374795709675,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.04729230098484551,
+            "low": -0.09635056895960589,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.005303386935029762,
+            "low": -0.008261131160270621,
+            "high": -0.0022709693620086304,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.06039393300132365,
+            "low": -0.09817993320350078,
+            "high": -0.022607932799146524,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -1.6,
+            "low": -2.0,
+            "high": -1.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -0.8,
+            "low": -1.0,
+            "high": -0.4,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.128114,
+            "low": -0.13076000000000004,
+            "high": -0.125468,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -3.8,
+            "low": -4.4,
+            "high": -3.2,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.058510765818820955,
+            "low": -0.06160666334387503,
+            "high": -0.056841808714496664,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.049053465814213305,
+            "low": -0.11034974959620766,
+            "high": -0.002442441211896895,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.02132941267715331,
+            "low": -0.02245436125553448,
+            "high": -0.020720632344044893,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.13160594879358545,
+            "low": -0.16535614059481307,
+            "high": -0.08847172278619837,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -2.0,
+            "low": -2.8,
+            "high": -1.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -5.2,
+            "low": -5.8,
+            "high": -4.6,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -14.8,
+            "low": -15.4,
+            "high": -14.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.002036,
+            "low": 0.00197,
+            "high": 0.0020959999999999998,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          }
+        },
+        "combined": {
+          "mean_completion_s": {
+            "mean": -0.043431278119052986,
+            "low": -0.06318841292928852,
+            "high": -0.02702161165341397,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.024133533987333068,
+            "low": -0.0858187015663134,
+            "high": 0.026836199208628387,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.015793126561822635,
+            "low": -0.022903993086142653,
+            "high": -0.009898020774246664,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.0770808661880437,
+            "low": -0.10948253239155743,
+            "high": -0.04708094918343704,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -2.0,
+            "low": -2.6,
+            "high": -1.4,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -3.8,
+            "low": -5.0,
+            "high": -2.8,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -9.6,
+            "low": -11.2,
+            "high": -8.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.000498,
+            "low": 0.0003659999999999999,
+            "high": 0.0006299999999999999,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.1407480640932482,
+            "low": -0.1543731708232662,
+            "high": -0.13009417823824349,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.09128105878597133,
+            "low": -0.13790000058012114,
+            "high": -0.04145768359769129,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.051004231271511234,
+            "low": -0.0559220074913108,
+            "high": -0.04715424883369197,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.1798246151878265,
+            "low": -0.20827740617794918,
+            "high": -0.14051452277984924,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -5.4,
+            "low": -7.4,
+            "high": -3.8,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -12.8,
+            "low": -13.6,
+            "high": -11.8,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -20.2,
+            "low": -21.0,
+            "high": -18.6,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0011459999999999999,
+            "low": 0.0009419999999999999,
+            "high": 0.00135,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_question_bootstrap_minus_no_speculation": {
+        "mean_completion_s": {
+          "low": 1.9112924564949434e-05,
+          "high": 4.2841315492629185e-05,
+          "resamples": 100
+        },
+        "p95_completion_s": {
+          "low": 0.0,
+          "high": 9.166667102059971e-05,
+          "resamples": 100
+        },
+        "deadline_misses": {
+          "low": 0,
+          "high": 0,
+          "resamples": 100
+        }
+      }
+    },
+    "eight_agent_burst": {
+      "agents": 8,
+      "capacity": 3,
+      "window_s": 0.4,
+      "arrival": "burst",
+      "overridden_service_s": null,
+      "decision_charge_s": {
+        "indexed": 0.00163,
+        "cleanup": 1e-05,
+        "combined": 5e-05,
+        "arrival": 5e-05
+      },
+      "spill_limit": 0.2,
+      "development_scores": [
+        {
+          "limit": 0.0,
+          "mean_completion_s": 3.081125801078966
+        },
+        {
+          "limit": 0.05,
+          "mean_completion_s": 3.081080112465648
+        },
+        {
+          "limit": 0.1,
+          "mean_completion_s": 3.081080112465648
+        },
+        {
+          "limit": 0.2,
+          "mean_completion_s": 3.0810689146856314
+        },
+        {
+          "limit": 0.35,
+          "mean_completion_s": 3.0810689146856314
+        },
+        {
+          "limit": 0.5,
+          "mean_completion_s": 3.0810689146856314
+        }
+      ],
+      "policy_means": {
+        "no_speculation": {
+          "mean_completion_s": 2.9551050672915737,
+          "p95_completion_s": 3.8409694414032858,
+          "mean_required_wait_s": 0.48378832379884096,
+          "p95_required_wait_s": 0.8695094334048918,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "indexed": {
+          "mean_completion_s": 2.9738557583210206,
+          "p95_completion_s": 3.8601612500066405,
+          "mean_required_wait_s": 0.49054276499297866,
+          "p95_required_wait_s": 0.8696411832061132,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0.4,
+          "used_speculations": 1.8,
+          "modeled_decision_overhead_s": 0.07530599999999998,
+          "stale_decisions": 3.6,
+          "quota_valid": true
+        },
+        "cleanup": {
+          "mean_completion_s": 3.0501246723209334,
+          "p95_completion_s": 3.945733850405086,
+          "mean_required_wait_s": 0.5181605018560381,
+          "p95_required_wait_s": 0.8802721003972693,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 4.2,
+          "used_speculations": 10.8,
+          "modeled_decision_overhead_s": 0.00015000000000000001,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined": {
+          "mean_completion_s": 2.9551093377011277,
+          "p95_completion_s": 3.8409694414032858,
+          "mean_required_wait_s": 0.4837581926218375,
+          "p95_required_wait_s": 0.8694715830060887,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0023900000000000006,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined_own_only": {
+          "mean_completion_s": 3.08279438147138,
+          "p95_completion_s": 3.8965119418106045,
+          "mean_required_wait_s": 0.52987911791741,
+          "p95_required_wait_s": 0.8814026413951069,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 4.8,
+          "used_speculations": 7.6,
+          "modeled_decision_overhead_s": 0.0021200000000000004,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "arrival_aware": {
+          "mean_completion_s": 2.9551093377011277,
+          "p95_completion_s": 3.8409694414032858,
+          "mean_required_wait_s": 0.4837581926218375,
+          "p95_required_wait_s": 0.8694715830060887,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0023900000000000006,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": 2.9551093377011277,
+          "p95_completion_s": 3.8409694414032858,
+          "mean_required_wait_s": 0.4837581926218375,
+          "p95_required_wait_s": 0.8694715830060887,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0023900000000000006,
+          "stale_decisions": 0,
+          "quota_valid": true
+        }
+      },
+      "combined_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 4.2704095541523655e-06,
+            "low": 4.08332452934701e-06,
+            "high": 4.644579603496623e-06,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -3.0131177003456244e-05,
+            "low": -3.0198595030384023e-05,
+            "high": -2.9996340949633993e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -3.7850398803129794e-05,
+            "low": -4.507539561018348e-05,
+            "high": -3.0425199656747282e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0023900000000000006,
+            "low": 0.0023400000000000005,
+            "high": 0.0024400000000000008,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.018746420619892755,
+            "low": -0.044746420619892736,
+            "high": -0.0019999999999999575,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.019191808603354676,
+            "low": -0.05757542581006403,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.006784572371141173,
+            "low": -0.016149350149527675,
+            "high": -0.0007436790522544646,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.00016960020002438904,
+            "low": -0.000508800600073167,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -0.4,
+            "low": -1.2,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.8,
+            "low": -2.4,
+            "high": -1.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.07291599999999998,
+            "low": -0.07455599999999998,
+            "high": -0.07098999999999998,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -3.6,
+            "low": -4.8,
+            "high": -2.2,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.09501533461980553,
+            "low": -0.10405534753482745,
+            "high": -0.08597532170478361,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.1047644090018001,
+            "low": -0.18656722539395548,
+            "high": -0.035885592206031894,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.03440230923420061,
+            "low": -0.03765705841258885,
+            "high": -0.031147560055812373,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.010800517391180552,
+            "low": -0.02311065919639066,
+            "high": 0.0013545410154621295,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -4.2,
+            "low": -4.6,
+            "high": -4.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -10.8,
+            "low": -11.0,
+            "high": -10.4,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0022400000000000007,
+            "low": 0.0021900000000000005,
+            "high": 0.002290000000000001,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.1276850437702522,
+            "low": -0.16088664793531599,
+            "high": -0.09528183544012422,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.05554250040731849,
+            "low": -0.1009575092105659,
+            "high": -0.010127491604071092,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04612092529557258,
+            "low": -0.058079219890122866,
+            "high": -0.034454236405477914,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.011931058389018223,
+            "low": -0.01789234997704614,
+            "high": -0.005969766800990306,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -4.8,
+            "low": -5.4,
+            "high": -4.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -7.6,
+            "low": -8.4,
+            "high": -7.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00027000000000000017,
+            "low": 0.0002000000000000001,
+            "high": 0.00035000000000000016,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_aware_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 4.2704095541523655e-06,
+            "low": 4.08332452934701e-06,
+            "high": 4.644579603496623e-06,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -3.0131177003456244e-05,
+            "low": -3.0198595030384023e-05,
+            "high": -2.9996340949633993e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -3.7850398803129794e-05,
+            "low": -4.507539561018348e-05,
+            "high": -3.0425199656747282e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0023900000000000006,
+            "low": 0.0023400000000000005,
+            "high": 0.0024400000000000008,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.018746420619892755,
+            "low": -0.044746420619892736,
+            "high": -0.0019999999999999575,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.019191808603354676,
+            "low": -0.05757542581006403,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.006784572371141173,
+            "low": -0.016149350149527675,
+            "high": -0.0007436790522544646,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.00016960020002438904,
+            "low": -0.000508800600073167,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -0.4,
+            "low": -1.2,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.8,
+            "low": -2.4,
+            "high": -1.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.07291599999999998,
+            "low": -0.07455599999999998,
+            "high": -0.07098999999999998,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -3.6,
+            "low": -4.8,
+            "high": -2.2,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.09501533461980553,
+            "low": -0.10405534753482745,
+            "high": -0.08597532170478361,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.1047644090018001,
+            "low": -0.18656722539395548,
+            "high": -0.035885592206031894,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.03440230923420061,
+            "low": -0.03765705841258885,
+            "high": -0.031147560055812373,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.010800517391180552,
+            "low": -0.02311065919639066,
+            "high": 0.0013545410154621295,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -4.2,
+            "low": -4.6,
+            "high": -4.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -10.8,
+            "low": -11.0,
+            "high": -10.4,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0022400000000000007,
+            "low": 0.0021900000000000005,
+            "high": 0.002290000000000001,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.1276850437702522,
+            "low": -0.16088664793531599,
+            "high": -0.09528183544012422,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.05554250040731849,
+            "low": -0.1009575092105659,
+            "high": -0.010127491604071092,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04612092529557258,
+            "low": -0.058079219890122866,
+            "high": -0.034454236405477914,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.011931058389018223,
+            "low": -0.01789234997704614,
+            "high": -0.005969766800990306,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -4.8,
+            "low": -5.4,
+            "high": -4.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -7.6,
+            "low": -8.4,
+            "high": -7.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00027000000000000017,
+            "low": 0.0002000000000000001,
+            "high": 0.00035000000000000016,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      }
+    },
+    "slow_refill": {
+      "agents": 4,
+      "capacity": 3,
+      "window_s": 1.2,
+      "arrival": "burst",
+      "overridden_service_s": null,
+      "decision_charge_s": {
+        "indexed": 0.00092,
+        "cleanup": 1e-05,
+        "combined": 3e-05,
+        "arrival": 3e-05
+      },
+      "spill_limit": 0.0,
+      "development_scores": [
+        {
+          "limit": 0.0,
+          "mean_completion_s": 3.8607944824990406
+        },
+        {
+          "limit": 0.05,
+          "mean_completion_s": 3.8607944824990406
+        },
+        {
+          "limit": 0.1,
+          "mean_completion_s": 3.8607944824990406
+        },
+        {
+          "limit": 0.2,
+          "mean_completion_s": 3.8607944824990406
+        },
+        {
+          "limit": 0.35,
+          "mean_completion_s": 3.8607944824990406
+        },
+        {
+          "limit": 0.5,
+          "mean_completion_s": 3.8607944824990406
+        }
+      ],
+      "policy_means": {
+        "no_speculation": {
+          "mean_completion_s": 3.703063129766917,
+          "p95_completion_s": 4.851419007804361,
+          "mean_required_wait_s": 0.7533227607268925,
+          "p95_required_wait_s": 1.970421700197039,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "indexed": {
+          "mean_completion_s": 3.7547174097865357,
+          "p95_completion_s": 5.139040750204003,
+          "mean_required_wait_s": 0.7719286237769919,
+          "p95_required_wait_s": 1.9862252585939129,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 1.6,
+          "used_speculations": 1.6,
+          "modeled_decision_overhead_s": 0.052808,
+          "stale_decisions": 6.2,
+          "quota_valid": true
+        },
+        "cleanup": {
+          "mean_completion_s": 4.0311168015102155,
+          "p95_completion_s": 5.678761508202297,
+          "mean_required_wait_s": 0.8718464752863977,
+          "p95_required_wait_s": 2.0104436751978936,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 9.2,
+          "used_speculations": 20.8,
+          "modeled_decision_overhead_s": 0.00031200000000000005,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined": {
+          "mean_completion_s": 3.7030695068565835,
+          "p95_completion_s": 4.851450424606446,
+          "mean_required_wait_s": 0.7532933887138937,
+          "p95_required_wait_s": 1.9703802251984595,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0.4,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0017820000000000002,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        },
+        "combined_own_only": {
+          "mean_completion_s": 3.7030695068565835,
+          "p95_completion_s": 4.851450424606446,
+          "mean_required_wait_s": 0.7532933887138937,
+          "p95_required_wait_s": 1.9703802251984595,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0.4,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0017820000000000002,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        },
+        "arrival_aware": {
+          "mean_completion_s": 3.7030695068565835,
+          "p95_completion_s": 4.851450424606446,
+          "mean_required_wait_s": 0.7532933887138937,
+          "p95_required_wait_s": 1.9703802251984595,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0.4,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0017820000000000002,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": 3.7030695068565835,
+          "p95_completion_s": 4.851450424606446,
+          "mean_required_wait_s": 0.7532933887138937,
+          "p95_required_wait_s": 1.9703802251984595,
+          "deadline_misses": 39,
+          "unused_speculative_calls": 0.4,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0017820000000000002,
+          "stale_decisions": 0.2,
+          "quota_valid": true
+        }
+      },
+      "combined_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 6.377089666820268e-06,
+            "low": 5.82542983460499e-06,
+            "high": 6.875624458313468e-06,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 3.141680208500475e-05,
+            "low": 2.9858198831789196e-05,
+            "high": 3.3708399860188366e-05,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -2.937201299886283e-05,
+            "low": -2.957080933478906e-05,
+            "high": -2.9192360821794773e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -4.147499857936055e-05,
+            "low": -5.020819371566176e-05,
+            "high": -3.279179509263486e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.4,
+            "low": 0.0,
+            "high": 0.8,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0017820000000000002,
+            "low": 0.001752,
+            "high": 0.001812,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.051647902929951785,
+            "low": -0.08886004252503357,
+            "high": -0.01443576333487,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.28759032559755726,
+            "low": -0.5451497175992699,
+            "high": -0.030030933595844543,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.018635235063098186,
+            "low": -0.032049314947825015,
+            "high": -0.005221155178371362,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.015845033395453356,
+            "low": -0.04753510018636007,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -1.2,
+            "low": -2.4,
+            "high": 0.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.6,
+            "low": -2.4,
+            "high": -1.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.051025999999999995,
+            "low": -0.05229,
+            "high": -0.050112000000000004,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -6.0,
+            "low": -7.2,
+            "high": -4.8,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.3280472946536318,
+            "low": -0.35489655675363646,
+            "high": -0.3011980325536272,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.8273110835958507,
+            "low": -0.9017388167994798,
+            "high": -0.750039775989717,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.11855308657250396,
+            "low": -0.12822269017970697,
+            "high": -0.10888348296530095,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.04006344999943394,
+            "low": -0.06614681639475717,
+            "high": -0.015737425003317363,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -8.8,
+            "low": -10.0,
+            "high": -7.6,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -20.8,
+            "low": -21.6,
+            "high": -19.8,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0014700000000000002,
+            "low": 0.001438,
+            "high": 0.001502,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_aware_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 6.377089666820268e-06,
+            "low": 5.82542983460499e-06,
+            "high": 6.875624458313468e-06,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 3.141680208500475e-05,
+            "low": 2.9858198831789196e-05,
+            "high": 3.3708399860188366e-05,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -2.937201299886283e-05,
+            "low": -2.957080933478906e-05,
+            "high": -2.9192360821794773e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -4.147499857936055e-05,
+            "low": -5.020819371566176e-05,
+            "high": -3.279179509263486e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.4,
+            "low": 0.0,
+            "high": 0.8,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0017820000000000002,
+            "low": 0.001752,
+            "high": 0.001812,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.051647902929951785,
+            "low": -0.08886004252503357,
+            "high": -0.01443576333487,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.28759032559755726,
+            "low": -0.5451497175992699,
+            "high": -0.030030933595844543,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.018635235063098186,
+            "low": -0.032049314947825015,
+            "high": -0.005221155178371362,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.015845033395453356,
+            "low": -0.04753510018636007,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -1.2,
+            "low": -2.4,
+            "high": 0.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.6,
+            "low": -2.4,
+            "high": -1.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.051025999999999995,
+            "low": -0.05229,
+            "high": -0.050112000000000004,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -6.0,
+            "low": -7.2,
+            "high": -4.8,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.3280472946536318,
+            "low": -0.35489655675363646,
+            "high": -0.3011980325536272,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.8273110835958507,
+            "low": -0.9017388167994798,
+            "high": -0.750039775989717,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.11855308657250396,
+            "low": -0.12822269017970697,
+            "high": -0.10888348296530095,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.04006344999943394,
+            "low": -0.06614681639475717,
+            "high": -0.015737425003317363,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -8.8,
+            "low": -10.0,
+            "high": -7.6,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -20.8,
+            "low": -21.6,
+            "high": -19.8,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0014700000000000002,
+            "low": 0.001438,
+            "high": 0.001502,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          }
+        },
+        "combined": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      }
+    },
+    "slower_tool_sensitivity": {
+      "agents": 4,
+      "capacity": 3,
+      "window_s": 0.4,
+      "arrival": "burst",
+      "overridden_service_s": 0.08,
+      "decision_charge_s": {
+        "indexed": 0.00085,
+        "cleanup": 1e-05,
+        "combined": 3e-05,
+        "arrival": 3e-05
+      },
+      "spill_limit": 0.0,
+      "development_scores": [
+        {
+          "limit": 0.0,
+          "mean_completion_s": 2.0341322146525025
+        },
+        {
+          "limit": 0.05,
+          "mean_completion_s": 2.0341322146525025
+        },
+        {
+          "limit": 0.1,
+          "mean_completion_s": 2.0341322146525025
+        },
+        {
+          "limit": 0.2,
+          "mean_completion_s": 2.0341322146525025
+        },
+        {
+          "limit": 0.35,
+          "mean_completion_s": 2.0341322146525025
+        },
+        {
+          "limit": 0.5,
+          "mean_completion_s": 2.0341322146525025
+        }
+      ],
+      "policy_means": {
+        "no_speculation": {
+          "mean_completion_s": 1.9722227165414254,
+          "p95_completion_s": 2.789489475392038,
+          "mean_required_wait_s": 0.050777832843686324,
+          "p95_required_wait_s": 0.25263132480322387,
+          "deadline_misses": 31.8,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.0,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "indexed": {
+          "mean_completion_s": 1.9777719297265286,
+          "p95_completion_s": 2.794820633592317,
+          "mean_required_wait_s": 0.05375488825246635,
+          "p95_required_wait_s": 0.252953433195944,
+          "deadline_misses": 31.6,
+          "unused_speculative_calls": 0.4,
+          "used_speculations": 1.4,
+          "modeled_decision_overhead_s": 0.04946999999999999,
+          "stale_decisions": 0.6,
+          "quota_valid": true
+        },
+        "cleanup": {
+          "mean_completion_s": 2.0692529491496883,
+          "p95_completion_s": 2.8170322587981356,
+          "mean_required_wait_s": 0.10070300335991138,
+          "p95_required_wait_s": 0.3644390076141573,
+          "deadline_misses": 34.6,
+          "unused_speculative_calls": 9.4,
+          "used_speculations": 20.8,
+          "modeled_decision_overhead_s": 0.00041400000000000003,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined": {
+          "mean_completion_s": 1.9722680542867486,
+          "p95_completion_s": 2.7895402755925898,
+          "mean_required_wait_s": 0.0507625007065997,
+          "p95_required_wait_s": 0.25260629980184607,
+          "deadline_misses": 31.8,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.001734,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "combined_own_only": {
+          "mean_completion_s": 2.0458712624792446,
+          "p95_completion_s": 2.759358058394748,
+          "mean_required_wait_s": 0.08852942257776948,
+          "p95_required_wait_s": 0.3247018752022414,
+          "deadline_misses": 33.8,
+          "unused_speculative_calls": 7.6,
+          "used_speculations": 15.6,
+          "modeled_decision_overhead_s": 0.001722,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "arrival_aware": {
+          "mean_completion_s": 1.9722680542867486,
+          "p95_completion_s": 2.7895402755925898,
+          "mean_required_wait_s": 0.0507625007065997,
+          "p95_required_wait_s": 0.25260629980184607,
+          "deadline_misses": 31.8,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.001734,
+          "stale_decisions": 0,
+          "quota_valid": true
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": 1.9722680542867486,
+          "p95_completion_s": 2.7895402755925898,
+          "mean_required_wait_s": 0.0507625007065997,
+          "p95_required_wait_s": 0.25260629980184607,
+          "deadline_misses": 31.8,
+          "unused_speculative_calls": 0,
+          "used_speculations": 0,
+          "modeled_decision_overhead_s": 0.001734,
+          "stale_decisions": 0,
+          "quota_valid": true
+        }
+      },
+      "combined_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 4.5337745323204e-05,
+            "low": 4.261712994777511e-05,
+            "high": 4.820776070117994e-05,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 5.080020055174828e-05,
+            "low": 3.796700621023774e-05,
+            "high": 6.703379040118307e-05,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -1.5332137086629393e-05,
+            "low": -1.6312539023724536e-05,
+            "high": -1.4297897310776298e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -2.5025001377798617e-05,
+            "low": -2.8233201010152698e-05,
+            "high": -2.2333598462864756e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.001734,
+            "low": 0.0016920000000000001,
+            "high": 0.001764,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.0055038754397799036,
+            "low": -0.013436201894897425,
+            "high": 0.0023228158002603916,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.005280357999727148,
+            "low": -0.015841073999181443,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.0029923875458666483,
+            "low": -0.0055625952774405,
+            "high": -0.0004291333458008778,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.0003471333940979093,
+            "low": -0.0009024749830132351,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -0.4,
+            "low": -0.8,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.4,
+            "low": -2.4,
+            "high": -0.6,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.047735999999999994,
+            "low": -0.048914,
+            "high": -0.04590799999999999,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.6,
+            "low": -1.4,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.09698489486293979,
+            "low": -0.10689391756787688,
+            "high": -0.08718316176301136,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0274919832055458,
+            "low": -0.07556015841150669,
+            "high": 0.027119516198756168,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04994050265331168,
+            "low": -0.053040226292925464,
+            "high": -0.046840779013697896,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.11183270781231125,
+            "low": -0.11596675742790119,
+            "high": -0.10769865819672131,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -2.8,
+            "low": -3.8,
+            "high": -1.8,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -9.4,
+            "low": -10.8,
+            "high": -8.4,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -20.8,
+            "low": -21.6,
+            "high": -19.8,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00132,
+            "low": 0.00128,
+            "high": 0.00136,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.07360320819249608,
+            "low": -0.08931538153690939,
+            "high": -0.057436026727917436,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.030182217197841865,
+            "low": -0.036887681611464454,
+            "high": 0.11718177362438284,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.03776692187116978,
+            "low": -0.043379516173540085,
+            "high": -0.03268561683347983,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.07209557540039538,
+            "low": -0.09291329219006009,
+            "high": -0.04552239179494795,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -2.0,
+            "low": -3.2,
+            "high": -0.8,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -7.6,
+            "low": -8.6,
+            "high": -6.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -15.6,
+            "low": -17.0,
+            "high": -14.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 1.200000000000003e-05,
+            "low": -4.7999999999999866e-05,
+            "high": 7.199999999999993e-05,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_aware_minus": {
+        "no_speculation": {
+          "mean_completion_s": {
+            "mean": 4.5337745323204e-05,
+            "low": 4.261712994777511e-05,
+            "high": 4.820776070117994e-05,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 5.080020055174828e-05,
+            "low": 3.796700621023774e-05,
+            "high": 6.703379040118307e-05,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -1.5332137086629393e-05,
+            "low": -1.6312539023724536e-05,
+            "high": -1.4297897310776298e-05,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -2.5025001377798617e-05,
+            "low": -2.8233201010152698e-05,
+            "high": -2.2333598462864756e-05,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.001734,
+            "low": 0.0016920000000000001,
+            "high": 0.001764,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "indexed": {
+          "mean_completion_s": {
+            "mean": -0.0055038754397799036,
+            "low": -0.013436201894897425,
+            "high": 0.0023228158002603916,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.005280357999727148,
+            "low": -0.015841073999181443,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.0029923875458666483,
+            "low": -0.0055625952774405,
+            "high": -0.0004291333458008778,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.0003471333940979093,
+            "low": -0.0009024749830132351,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.2,
+            "low": 0.0,
+            "high": 0.6,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -0.4,
+            "low": -0.8,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -1.4,
+            "low": -2.4,
+            "high": -0.6,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": -0.047735999999999994,
+            "low": -0.048914,
+            "high": -0.04590799999999999,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": -0.6,
+            "low": -1.4,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "cleanup": {
+          "mean_completion_s": {
+            "mean": -0.09698489486293979,
+            "low": -0.10689391756787688,
+            "high": -0.08718316176301136,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": -0.0274919832055458,
+            "low": -0.07556015841150669,
+            "high": 0.027119516198756168,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.04994050265331168,
+            "low": -0.053040226292925464,
+            "high": -0.046840779013697896,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.11183270781231125,
+            "low": -0.11596675742790119,
+            "high": -0.10769865819672131,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -2.8,
+            "low": -3.8,
+            "high": -1.8,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -9.4,
+            "low": -10.8,
+            "high": -8.4,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -20.8,
+            "low": -21.6,
+            "high": -19.8,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.00132,
+            "low": 0.00128,
+            "high": 0.00136,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "combined_own_only": {
+          "mean_completion_s": {
+            "mean": -0.07360320819249608,
+            "low": -0.08931538153690939,
+            "high": -0.057436026727917436,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.030182217197841865,
+            "low": -0.036887681611464454,
+            "high": 0.11718177362438284,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": -0.03776692187116978,
+            "low": -0.043379516173540085,
+            "high": -0.03268561683347983,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": -0.07209557540039538,
+            "low": -0.09291329219006009,
+            "high": -0.04552239179494795,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": -2.0,
+            "low": -3.2,
+            "high": -0.8,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": -7.6,
+            "low": -8.6,
+            "high": -6.2,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": -15.6,
+            "low": -17.0,
+            "high": -14.2,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 1.200000000000003e-05,
+            "low": -4.7999999999999866e-05,
+            "high": 7.199999999999993e-05,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        },
+        "arrival_aware_known": {
+          "mean_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_completion_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "mean_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "p95_required_wait_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "deadline_misses": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "unused_speculative_calls": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "used_speculations": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "modeled_decision_overhead_s": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          },
+          "stale_decisions": {
+            "mean": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "runs": 5
+          }
+        }
+      },
+      "arrival_question_bootstrap_minus_no_speculation": {
+        "mean_completion_s": {
+          "low": 4.072816664132025e-05,
+          "high": 5.5356741358962104e-05,
+          "resamples": 100
+        },
+        "p95_completion_s": {
+          "low": 2.677800754706065e-05,
+          "high": 8.416599303018302e-05,
+          "resamples": 100
+        },
+        "deadline_misses": {
+          "low": 0,
+          "high": 0,
+          "resamples": 100
+        }
+      }
+    }
+  },
+  "arrival_protocol": {
+    "grace_windows": 0.25,
+    "development_mean_deltas_s": {
+      "0.25": -0.0005213794994901969,
+      "0.5": -0.0005139816283716971,
+      "1.0": -0.00033620385059393885
+    },
+    "tuning_objective": "Mean latency relative to no speculation, weighted equally by profile and development order",
+    "development_sha256": "987c4329f121fda1e25f23ef5a8c22dd8f6c1336f789d5f36bccaca72c6b6e3a",
+    "confirmation_sha256": "816308ddfad11380016b742dcbba537f42890557947e061b0ae285d60062affa",
+    "question_bootstrap_profiles": [
+      "base",
+      "four_agent_staggered",
+      "slower_tool_sensitivity"
+    ],
+    "question_bootstrap_orders": [
+      7,
+      17,
+      27
+    ]
+  }
+}

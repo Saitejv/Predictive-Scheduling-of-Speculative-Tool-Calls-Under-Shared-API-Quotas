@@ -179,7 +179,7 @@ class QueuedCall:
 
 @dataclass(frozen=True)
 class Snapshot:
-    """Observed ledger and registry only; no future arrivals or hidden steps."""
+    """Observed ledger, registry and submissions available at decision time."""
 
     capacity: int
     window_s: float
@@ -187,6 +187,8 @@ class Snapshot:
     executions: tuple[KnownExecution, ...] = ()
     required: tuple[QueuedCall, ...] = ()
     recent_required_s: tuple[float, ...] = ()
+    pending_submissions: int | None = None  # None means open, unannounced arrivals.
+    last_task_started_s: float | None = None
 
 
 def load_tasks(data: list[dict[str, Any]]) -> tuple[Task, ...]:

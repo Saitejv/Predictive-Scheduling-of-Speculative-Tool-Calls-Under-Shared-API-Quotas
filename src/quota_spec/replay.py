@@ -73,6 +73,7 @@ class Replay:
         required_order="fifo",
         expected_duration_s=1.0,
         nonblocking_admission=False,
+        submitted_together=False,
     ):
         if not tasks or len({t.task_id for t in tasks}) != len(tasks):
             raise ValueError("Provide nonempty tasks with unique IDs")
@@ -84,6 +85,7 @@ class Replay:
         self.expected_duration_s = expected_duration_s
         self.required_order = required_order
         self.nonblocking_admission = nonblocking_admission
+        self.submitted_together = submitted_together
         FixedWindowQuota(capacity, window_s)  # Fail before beginning an experiment.
 
     def run(
@@ -113,6 +115,8 @@ class Replay:
         agents: dict[str, AgentState] = {}
         histories: dict[str, list[Call]] = {tid: [] for tid in self.tasks}
         recent_required: list[float] = []
+        last_task_started_s = None
+        pending_submissions = len(self.tasks) if self.submitted_together else None
         blocked: set[DecisionKey] = set()
         withheld: set[DecisionKey] = set()
         modeled_overhead = 0.0
@@ -250,6 +254,10 @@ class Replay:
                 revision += 1
             if kind == "enter":
                 tid, index = payload
+                if index == 0:
+                    last_task_started_s = now
+                    if pending_submissions is not None:
+                        pending_submissions -= 1
                 step = step_at(tid, index)
                 agents[tid] = AgentState(
                     tid,
@@ -306,6 +314,8 @@ class Replay:
                         for t, i, ready in queue
                     ),
                     tuple(t for t in recent_required if t >= now - self.window_s),
+                    pending_submissions=pending_submissions,
+                    last_task_started_s=last_task_started_s,
                 )
                 state = Observation(
                     now,

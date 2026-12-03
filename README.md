@@ -239,3 +239,52 @@ and the `SPECULATOR_*` settings for the separate HTTP draft model in the
 indexed QA runner.
 
 [Combined benchmark results](docs/evidence/indexed-refill/summary.json)
+
+## 6. Reproduce the arrival-aware reserve test
+
+The arrival-aware policy keeps one quota slot available for incoming work
+while there is room for more active workers. In a submitted batch it uses the
+number of tasks waiting to start. On an open stream it uses the most recent
+observed task start. The open-stream grace period was selected using the
+original 50 development traces and is one quarter of a refill window.
+
+The after-merge experiments evaluate the old 50 held-out questions and 40
+fresh held-out questions from HotpotQA rows 300 to 379. The fresh paths came
+from the local indexed QA model. Both evaluations use the same development
+data, charges, and policy settings. The benchmark pairs five orders per
+profile and reruns whole-question bootstrap samples for the four-agent burst,
+staggered, and slower-search settings.
+
+```bash
+EVIDENCE=docs/evidence/indexed-refill
+.venv/bin/python -m quota_spec.refill_comparison --arrival-aware \
+  --traces "$EVIDENCE/traces.json" \
+  --fixed-charges-from "$EVIDENCE/arrival-original.json" \
+  --output results/arrival-original-repeat
+.venv/bin/python -m quota_spec.refill_comparison --arrival-aware \
+  --traces "$EVIDENCE/traces.json" \
+  --fixed-charges-from "$EVIDENCE/arrival-original.json" \
+  --confirmation-traces "$EVIDENCE/arrival-confirmation-traces.json" \
+  --output results/arrival-confirmation-repeat
+cmp "$EVIDENCE/arrival-original.json" results/arrival-original-repeat/summary.json
+cmp "$EVIDENCE/arrival-confirmation.json" results/arrival-confirmation-repeat/summary.json
+```
+
+The open-stream and known-submission runs use the same worker start times.
+Only the known-submission run exposes the count of already submitted tasks
+waiting for a worker. Both hold the QA paths and candidate timings fixed.
+
+To check the batch path through the gateway without API keys, run:
+
+```bash
+.venv/bin/python -m quota_spec.qa --backend mock --policy arrival_refill_reserve \
+  --agents 4 --count 8 --window-s .4 --candidate-generator menu \
+  --output results/arrival-refill-mock
+```
+
+The CLI uses `--agents` as the worker limit. With the HTTP gateway, set
+`QUOTA_POLICY=arrival_refill_reserve` and `QUOTA_REFILL_WORKERS` for your
+worker limit. Set `QUOTA_HISTORY` to development-only QA traces.
+
+[Original cohort results](docs/evidence/indexed-refill/arrival-original.json) ·
+[Fresh cohort results](docs/evidence/indexed-refill/arrival-confirmation.json)

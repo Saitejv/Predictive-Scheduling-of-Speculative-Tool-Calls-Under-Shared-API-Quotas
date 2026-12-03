@@ -1,9 +1,29 @@
 # Code and evaluation status
 
-Updated December 2, 2026. The [proposal](../CSE_585_Project_Proposal_oct_23.pdf)
+Updated December 3, 2026. The [proposal](../CSE_585_Project_Proposal_oct_23.pdf)
 asks whether an agent's progress helps the scheduler decide when early searches
 are worth the shared quota. It expects a larger benefit under bursty arrivals
 and slow refills.
+
+## Arrival-aware reserve
+
+The refill reserve now accounts for incoming work while worker slots are
+available. It uses a count of already submitted tasks or a short grace period
+after a recent task starts. The grace period was tuned on the original 50
+development paths and held fixed for evaluation.
+
+In the four-agent staggered replay, the updated policy cut mean latency
+by 81.8 ms per task on the original 50 held-out paths and 43.4 ms on 40
+fresh held-out paths. In both cohorts it finished within 0.1 ms per task of
+no speculation and matched its deadline results. Mean required-search wait
+on the fresh traces fell from 53.2 to 37.4 ms. The guard admitted no speculative
+searches in the fresh staggered runs, so the gain there came from protecting
+required work. The benchmark holds answers fixed and does not measure
+a live scheduler speedup.
+
+[Original cohort](evidence/indexed-refill/arrival-original.json) ·
+[Fresh confirmation](evidence/indexed-refill/arrival-confirmation.json) ·
+[Reproduction commands](../README.md#6-reproduce-the-arrival-aware-reserve-test)
 
 ## Combined scheduler comparison
 

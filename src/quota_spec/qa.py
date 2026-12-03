@@ -640,6 +640,7 @@ async def evaluate(
         async def search(call):
             return await asyncio.to_thread(corpus.search, json.loads(call.arguments_json)["query"])
 
+        policy_nonblocking = nonblocking_admission or getattr(policy, "arrivals", None) is not None
         gateway = Gateway(
             search,
             capacity,
@@ -647,6 +648,7 @@ async def evaluate(
             policy,
             expected_duration_s=expected_duration_s,
             required_order="progress" if name.startswith("progress_") else "fifo",
+            submitted_task_ids=(task["task_id"] for task in tasks),
         )
         semaphore = asyncio.Semaphore(agents)
         records, speculator_records = [], []
@@ -663,7 +665,7 @@ async def evaluate(
                         max_calls,
                         deadline_s=gateway.now() + 4 * window_s,
                         candidate_generator=candidate_generator,
-                        nonblocking_admission=nonblocking_admission,
+                        nonblocking_admission=policy_nonblocking,
                         speculator=speculator,
                     )
                 except Exception as exc:
@@ -691,7 +693,7 @@ async def evaluate(
                 "tasks": len(outcomes),
                 "mock": backend == "mock",
                 "candidate_generator": candidate_generator,
-                "nonblocking_admission": nonblocking_admission,
+                "nonblocking_admission": policy_nonblocking,
                 "failures": sum(r["failure"] is not None for r in outcomes),
                 "deadline_completion_rate": sum(r.get("deadline_met") is True for r in outcomes)
                 / len(outcomes),
@@ -835,6 +837,7 @@ def main():
             "fixed_reserve",
             "usage_forecast",
             "refill_reserve",
+            "arrival_refill_reserve",
             "predictive",
             "own_agent_only",
         ),
@@ -902,7 +905,7 @@ def main():
                 evaluate(
                     args.data,
                     args.output,
-                    policies={name: configured_policy(name) for name in names},
+                    policies={name: configured_policy(name, workers=args.agents) for name in names},
                     window_s=args.window_s if args.window_s is not None else 0.1,
                     **common,
                 )

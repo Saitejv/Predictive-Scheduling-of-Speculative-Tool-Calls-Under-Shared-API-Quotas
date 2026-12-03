@@ -8,7 +8,7 @@ from .admission import AdmissionConfig, PredictiveAdmission
 from .models import load_tasks
 from .policies import CurrentCapacity, FixedReserve, NoSpeculation, UsageForecastReserve
 from .prediction import HistoryPredictor
-from .refill_reserve import RefillDemand, RefillReserve
+from .refill_reserve import ArrivalReserve, RefillDemand, RefillReserve
 
 
 def env_float(value, *names, default=None):
@@ -56,7 +56,7 @@ def study_live_policies(history, frozen, predictors, predictor_options):
     return policies
 
 
-def configured_policy(name=None):
+def configured_policy(name=None, *, workers=None):
     name = name or os.environ.get("QUOTA_POLICY", "current_capacity")
     baselines = {
         "no_speculation": NoSpeculation,
@@ -66,15 +66,25 @@ def configured_policy(name=None):
     }
     if name in baselines:
         return baselines[name]()
-    if name not in ("predictive", "own_agent_only", "refill_reserve"):
+    if name not in ("predictive", "own_agent_only", "refill_reserve", "arrival_refill_reserve"):
         raise ValueError(f"Unknown QUOTA_POLICY: {name}")
     tasks = load_tasks(
         json.loads(Path(os.environ.get("QUOTA_HISTORY", "data/development.json")).read_text())
     )
-    if name == "refill_reserve":
+    if name in ("refill_reserve", "arrival_refill_reserve"):
+        arrivals = None
+        if name == "arrival_refill_reserve":
+            arrivals = ArrivalReserve(
+                workers
+                if workers is not None
+                else int(os.environ.get("QUOTA_REFILL_WORKERS", "4")),
+                env_float(None, "QUOTA_ARRIVAL_GRACE_WINDOWS", default=0.25),
+            )
+        spill_limit = 0.0 if arrivals is not None else 0.05
         return RefillReserve(
             RefillDemand.from_tasks(tasks),
-            env_float(None, "QUOTA_REFILL_SPILL_LIMIT", default=0.05),
+            env_float(None, "QUOTA_REFILL_SPILL_LIMIT", default=spill_limit),
+            arrivals=arrivals,
         )
     history = HistoryPredictor.fit(tasks)
     predictor_name = os.environ.get("QUOTA_PREDICTOR", "history")
