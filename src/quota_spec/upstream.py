@@ -18,21 +18,23 @@ from .artifacts import write_json
 
 REVISION = "dc938b9ef7474caf07fe4ad16549c1fa8c7d268c"
 REPOSITORY = "https://github.com/naimengye/speculative-action"
-FILES = (
-    "LICENSE",
-    "hotpotqa/README.md",
-    "hotpotqa/src/__init__.py",
-    "hotpotqa/src/constants.py",
-    "hotpotqa/src/environment.py",
-    "hotpotqa/src/llm_client.py",
-    "hotpotqa/src/metrics.py",
-    "hotpotqa/src/prompts.py",
-    "hotpotqa/src/runner.py",
-    "hotpotqa/src/utils.py",
-    "hotpotqa/src/wrappers.py",
-    "hotpotqa/prompts/prompts_naive.json",
-    "hotpotqa/data/hotpot_dev_v1_simplified.json",
-)
+# Git blob IDs from the tree at REVISION. Preparing fixtures only needs raw file downloads.
+FILE_BLOBS = {
+    "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "hotpotqa/README.md": "a73ebe952d204086fc8c38e7903db72f7b4bbe1e",
+    "hotpotqa/src/__init__.py": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "hotpotqa/src/constants.py": "b540bb2bf47ebbd43e426e91a4e6cee38b46036a",
+    "hotpotqa/src/environment.py": "e9b9f1afc13e469752d07e8383054e83867f935a",
+    "hotpotqa/src/llm_client.py": "617b5a469f76f90cfc43627cb1760e9041861f04",
+    "hotpotqa/src/metrics.py": "179d83e935727fb07b108263f932639a0b167d30",
+    "hotpotqa/src/prompts.py": "b869255d75845dcd5c8f91486e3c048d5efeff6f",
+    "hotpotqa/src/runner.py": "dbeb6f44b4222d414da8258a70210b5e35c9aa92",
+    "hotpotqa/src/utils.py": "249966da3ebf5c2265dc955030a9909e66102a1c",
+    "hotpotqa/src/wrappers.py": "605193bcbed1abbc88071c4ae4e1cd9283f8ac3b",
+    "hotpotqa/prompts/prompts_naive.json": "df9097412ed4f55da903cbb847d9e21c956c9bf0",
+    "hotpotqa/data/hotpot_dev_v1_simplified.json": "91c0a8bd7ac80a479d5d6dee6f24f40ab010adfe",
+}
+FILES = tuple(FILE_BLOBS)
 
 
 def paper_indices(count=20):
@@ -69,24 +71,22 @@ def prepare(root):
         if manifest["revision"] != REVISION or set(manifest["files"]) != set(FILES):
             raise ValueError("Upstream manifest identity mismatch")
         for path, identity in manifest["files"].items():
-            if hashlib.sha256((root / path).read_bytes()).hexdigest() != identity["sha256"]:
+            if (
+                identity["git_blob"] != FILE_BLOBS[path]
+                or hashlib.sha256((root / path).read_bytes()).hexdigest() != identity["sha256"]
+            ):
                 raise ValueError(f"Upstream source/data changed: {path}")
         return root
     manifest = {"repository": REPOSITORY, "revision": REVISION, "files": {}}
     with httpx.Client(timeout=60) as client:
-        response = client.get(
-            f"https://api.github.com/repos/naimengye/speculative-action/git/trees/{REVISION}?recursive=1"
-        )
-        response.raise_for_status()
-        blobs = {item["path"]: item["sha"] for item in response.json()["tree"]}
-        for path in FILES:
+        for path, expected_blob in FILE_BLOBS.items():
             response = client.get(
                 f"https://raw.githubusercontent.com/naimengye/speculative-action/{REVISION}/{path}"
             )
             response.raise_for_status()
             data = response.content
             blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-            if blob != blobs[path]:
+            if blob != expected_blob:
                 raise ValueError(f"Git blob mismatch: {path}")
             target = root / path
             target.parent.mkdir(parents=True, exist_ok=True)
