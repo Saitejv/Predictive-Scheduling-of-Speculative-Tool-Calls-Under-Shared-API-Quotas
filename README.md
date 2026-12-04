@@ -12,6 +12,9 @@ The course project includes the async HotpotQA runtime, the indexed QA runner,
 and an offline transfer test on τ-bench Retail. The [project
 proposal](CSE_585_Project_Proposal_oct_23.pdf) describes the original scope.
 
+[Final poster PDF](docs/poster.pdf) · [Editable poster](docs/poster.pptx) ·
+[Results and reproduction](docs/POSTER_EVALUATION.md)
+
 | What to review | Code | Evidence |
 | --- | --- | --- |
 | Async execution and quota control | [HotpotQA runtime](src/quota_spec/hotpot_runtime.py), [gateway](src/quota_spec/gateway.py), [admission policies](src/quota_spec/policies.py) | [Live async pilot](docs/ASYNC_SPECULATION_VALIDATION_2026-11-13.md), [3-second HotpotQA replay](docs/evidence/poster/hotpotqa-three-second.json) |

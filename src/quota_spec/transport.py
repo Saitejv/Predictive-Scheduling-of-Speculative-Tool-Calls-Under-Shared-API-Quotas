@@ -128,6 +128,9 @@ class LiveChat:
                     params is None and model.startswith("google/gemini-2.5")
                 ):
                     payload["reasoning"] = {"effort": "none"}
+                if model == "google/gemini-3.5-flash-lite":
+                    payload["reasoning"] = {"effort": "minimal"}
+                    payload["max_tokens"] = 256
             elif MARKER in prompt:
                 # Gemini does not support these legacy zero-valued penalties.
                 # require_parameters would reject an otherwise valid schema request.

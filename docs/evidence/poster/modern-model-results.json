@@ -1,0 +1,456 @@
+{
+  "source_commit": "6b3177498325ff476087ccd92ac18d98d1f894a0",
+  "models": {
+    "actor": "openai/gpt-6-luna",
+    "speculator": "google/gemini-3.5-flash-lite"
+  },
+  "hotpotqa": {
+    "workers": 8,
+    "quota": {
+      "calls": 12,
+      "window_s": 3
+    },
+    "search": "live Wikipedia, measured tool time",
+    "question_offsets": [
+      608,
+      616
+    ],
+    "questions_per_offset": 8,
+    "actor_seed": 585,
+    "draft_width": 2,
+    "draft_step_budget": 4,
+    "draft_planner": "direct_quota",
+    "audited_batches": 10,
+    "quota_guard_required_claims": 19,
+    "quota_guard_required_waits": 0,
+    "quota_guard_median_search_s": 0.4976219590025721,
+    "policies": {
+      "no_speculation": {
+        "mean_completion_s": 13.121937611875182,
+        "mean_required_wait_s": 0.0,
+        "cache_hits": 0,
+        "prefetches": 0,
+        "unused_prefetches": 0,
+        "known_cost_usd": 0.02257957,
+        "per_block_mean": [
+          12.617777150873735,
+          13.62609807287663
+        ],
+        "tasks": 16
+      },
+      "quota_guard": {
+        "mean_completion_s": 8.527837351626658,
+        "mean_required_wait_s": 0.0,
+        "cache_hits": 16,
+        "prefetches": 30,
+        "unused_prefetches": 14,
+        "known_cost_usd": 0.04226785,
+        "per_block_mean": [
+          8.24911916675046,
+          8.806555536502856
+        ],
+        "tasks": 16
+      },
+      "current_capacity": {
+        "mean_completion_s": 11.129543283873318,
+        "mean_required_wait_s": 0.06678557501581964,
+        "cache_hits": 28,
+        "prefetches": 40,
+        "unused_prefetches": 12,
+        "known_cost_usd": 0.053485895000000006,
+        "per_block_mean": [
+          13.421126874998663,
+          8.837959692747972
+        ],
+        "tasks": 16
+      },
+      "fixed_reserve": {
+        "mean_completion_s": 12.448739591001868,
+        "mean_required_wait_s": 0.005356943181885237,
+        "cache_hits": 23,
+        "prefetches": 38,
+        "unused_prefetches": 15,
+        "known_cost_usd": 0.05181539,
+        "per_block_mean": [
+          15.463902666500871,
+          9.433576515502864
+        ],
+        "tasks": 16
+      },
+      "usage_reserve": {
+        "mean_completion_s": 10.440694340936716,
+        "mean_required_wait_s": 0.10148970420123078,
+        "cache_hits": 19,
+        "prefetches": 30,
+        "unused_prefetches": 11,
+        "known_cost_usd": 0.051545074999999996,
+        "per_block_mean": [
+          12.076637556998321,
+          8.80475112487511
+        ],
+        "tasks": 16
+      }
+    }
+  },
+  "retail": {
+    "tasks_with_metered_calls": 15,
+    "workers": 4,
+    "service_times_s": [
+      0.25,
+      2,
+      3
+    ],
+    "quota_window_s": 5,
+    "quota_choices": [
+      4,
+      8,
+      12
+    ],
+    "seeds": [
+      7,
+      17,
+      27,
+      37,
+      47
+    ],
+    "arrivals": "burst",
+    "local_action_service_s": 0,
+    "actor_collection_known_cost_usd": 0.14176364,
+    "draft_collection_known_cost_usd": 0.23624064,
+    "profiles": {
+      "0.25s_4": {
+        "no_speculation": {
+          "mean_completion_s": 34.73591368982006,
+          "p95_completion_s": 48.82291347498831,
+          "mean_required_wait_s": 0.2055121498313383,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 34.7387419142739,
+          "p95_completion_s": 49.56532648318971,
+          "mean_required_wait_s": 0.29468960444755793,
+          "used_speculations": 38.2,
+          "unused_speculative_calls": 3
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 34.80391659649962,
+          "p95_completion_s": 48.83943643319071,
+          "mean_required_wait_s": 0.27930820824063135,
+          "used_speculations": 27.6,
+          "unused_speculative_calls": 3
+        },
+        "quota_guard": {
+          "mean_completion_s": 34.61207237883219,
+          "p95_completion_s": 48.77291347498831,
+          "mean_required_wait_s": 0.23537230589268307,
+          "used_speculations": 22.2,
+          "unused_speculative_calls": 2.2
+        },
+        "usage_reserve": {
+          "mean_completion_s": 34.556910372700074,
+          "p95_completion_s": 48.82291347498831,
+          "mean_required_wait_s": 0.21630019651784096,
+          "used_speculations": 18.2,
+          "unused_speculative_calls": 0.6
+        }
+      },
+      "0.25s_8": {
+        "no_speculation": {
+          "mean_completion_s": 33.53024241080954,
+          "p95_completion_s": 47.160719249004615,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 32.79349894987536,
+          "p95_completion_s": 45.95761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 32.79683228320869,
+          "p95_completion_s": 45.95761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 52.8,
+          "unused_speculative_calls": 4
+        },
+        "quota_guard": {
+          "mean_completion_s": 32.79683228320869,
+          "p95_completion_s": 45.95761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 52.8,
+          "unused_speculative_calls": 4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 32.82683228320869,
+          "p95_completion_s": 46.05761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 51,
+          "unused_speculative_calls": 3.8
+        }
+      },
+      "0.25s_12": {
+        "no_speculation": {
+          "mean_completion_s": 33.53024241080954,
+          "p95_completion_s": 47.160719249004615,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 32.79349894987536,
+          "p95_completion_s": 45.95761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 32.79349894987536,
+          "p95_completion_s": 45.95761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "quota_guard": {
+          "mean_completion_s": 32.79349894987536,
+          "p95_completion_s": 45.95761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 32.79349894987536,
+          "p95_completion_s": 45.95761345799838,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        }
+      },
+      "2s_4": {
+        "no_speculation": {
+          "mean_completion_s": 43.79690907747621,
+          "p95_completion_s": 62.04107675200794,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 40.336560154017064,
+          "p95_completion_s": 56.27126304201083,
+          "mean_required_wait_s": 0.007215599709062106,
+          "used_speculations": 47.8,
+          "unused_speculative_calls": 3.2
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 40.8732802095367,
+          "p95_completion_s": 58.19968076760997,
+          "mean_required_wait_s": 0.0021513195976612305,
+          "used_speculations": 39,
+          "unused_speculative_calls": 2.4
+        },
+        "quota_guard": {
+          "mean_completion_s": 41.054824820045035,
+          "p95_completion_s": 57.98714355060656,
+          "mean_required_wait_s": 0.0016693336158575469,
+          "used_speculations": 34.4,
+          "unused_speculative_calls": 2.4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 41.31865701728597,
+          "p95_completion_s": 58.18513104262529,
+          "mean_required_wait_s": 0.0003617494340935743,
+          "used_speculations": 33,
+          "unused_speculative_calls": 1.8
+        }
+      },
+      "2s_8": {
+        "no_speculation": {
+          "mean_completion_s": 43.79690907747621,
+          "p95_completion_s": 62.04107675200794,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "quota_guard": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        }
+      },
+      "2s_12": {
+        "no_speculation": {
+          "mean_completion_s": 43.79690907747621,
+          "p95_completion_s": 62.04107675200794,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "quota_guard": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 39.838123769737045,
+          "p95_completion_s": 54.93134333399939,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        }
+      },
+      "3s_4": {
+        "no_speculation": {
+          "mean_completion_s": 49.663575744142875,
+          "p95_completion_s": 72.08933849903406,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 45.57277210964375,
+          "p95_completion_s": 66.44002201780677,
+          "mean_required_wait_s": 0.015494948004495447,
+          "used_speculations": 50.8,
+          "unused_speculative_calls": 4
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 45.98652700683238,
+          "p95_completion_s": 67.57215071781829,
+          "mean_required_wait_s": 0.012624547436313482,
+          "used_speculations": 44.4,
+          "unused_speculative_calls": 3.8
+        },
+        "quota_guard": {
+          "mean_completion_s": 46.05126143957934,
+          "p95_completion_s": 67.43715048440791,
+          "mean_required_wait_s": 0.008730890238538533,
+          "used_speculations": 42.2,
+          "unused_speculative_calls": 3.4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 46.294626199552056,
+          "p95_completion_s": 67.94082165961444,
+          "mean_required_wait_s": 0.0036564054931328754,
+          "used_speculations": 40,
+          "unused_speculative_calls": 2.4
+        }
+      },
+      "3s_8": {
+        "no_speculation": {
+          "mean_completion_s": 49.663575744142875,
+          "p95_completion_s": 72.08933849903406,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "quota_guard": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        }
+      },
+      "3s_12": {
+        "no_speculation": {
+          "mean_completion_s": 49.663575744142875,
+          "p95_completion_s": 72.08933849903406,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 0,
+          "unused_speculative_calls": 0
+        },
+        "current_capacity": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "fixed_reserve": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "quota_guard": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        },
+        "usage_reserve": {
+          "mean_completion_s": 45.34263327247075,
+          "p95_completion_s": 65.21312258500257,
+          "mean_required_wait_s": 0.0,
+          "used_speculations": 53,
+          "unused_speculative_calls": 4
+        }
+      }
+    }
+  }
+}

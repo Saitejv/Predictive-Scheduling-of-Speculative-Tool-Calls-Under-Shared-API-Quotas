@@ -1,6 +1,65 @@
 # Poster results and reproduction
 
-## HotpotQA
+[Final poster PDF](poster.pdf) · [Editable poster](poster.pptx) ·
+[Machine-readable results](evidence/poster/modern-model-results.json)
+
+## Final poster
+
+The poster reports a live HotpotQA pilot and a timing replay on held-out
+τ-bench Retail conversations. GPT-6 Luna supplied the required actions, and
+Gemini 3.5 Flash-Lite proposed speculative searches and read-only retail
+lookups.
+
+### Live HotpotQA
+
+The comparison used the same 16 questions in every policy arm, in two blocks
+of eight, with live Wikipedia Search and a shared budget of 12 searches per
+3 seconds. Luna generated new responses in each live run. The observed 35%
+difference includes variation in those generated action paths. Required calls
+that reused an exact speculative match did not take a second quota slot.
+
+To repeat the measured-Search comparison after preparing the pinned upstream
+files, set `OPENROUTER_API_KEY` in your environment. This command makes paid
+provider calls. The bound is $0.26 per invocation.
+
+```bash
+.venv/bin/python -m quota_spec.upstream
+for offset in 608 616; do
+  for policy in no_speculation current_capacity fixed_reserve usage_reserve quota_guard; do
+    reserve=0
+    if [ "$policy" = fixed_reserve ]; then reserve=1; fi
+    .venv/bin/python -m quota_spec.multi_agent --backend http \
+      --offset "$offset" --count 8 --agents 8 --capacity 12 --window-s 3 \
+      --actor openai/gpt-6-luna --draft-actor google/gemini-3.5-flash-lite \
+      --policy "$policy" --reserve "$reserve" --speculation-planner direct_quota \
+      --width 2 --generation-step-budget 4 --actor-seed 585 --model-retries 1 \
+      --request-timeout-s 25 --max-usd 0.26 --max-requests 160 \
+      --output "results/poster-repeat/$offset-$policy" || exit 1
+  done
+done
+```
+
+### τ-bench Retail timing replay
+
+The download includes [the timing inputs](evidence/poster/retail-timing-inputs.json)
+for the 15 scripted test cases with metered tool calls. The inputs keep the
+original think and candidate timings and replace concrete tool arguments with
+opaque identities that preserve exact matches and invalidate reads across
+mutations. Each cell averages five seeded orders. The replay applies 250 ms,
+2 s, or 3 s of service to metered tool calls. Dialogue transitions and local
+actions receive zero modeled tool service time. The replay compares scheduling
+on fixed paths. Interactive retail task success was outside this measurement.
+
+Run this from the repository root to reproduce the 45 cells without a provider
+key or additional charges:
+
+```bash
+PYTHONPATH=src python scripts/replay_poster_retail.py
+```
+
+## Archived experiments
+
+### HotpotQA
 
 The [3-second replay summary](evidence/poster/hotpotqa-three-second.json) uses
 80 held-out questions in five paired orders. The replay sets both required and
@@ -44,7 +103,7 @@ The repository includes an indexed benchmark that runs from committed inputs
 without the capture archive. See the [indexed reproduction
 commands](../README.md#5-compare-indexed-qa-scheduling-policies).
 
-## τ-bench Retail
+### τ-bench Retail
 
 The [retail transfer summary](evidence/poster/retail-transfer.json) compares
 five existing policies using two archived model trace sets, 57 evaluation
