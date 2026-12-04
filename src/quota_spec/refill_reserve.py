@@ -44,14 +44,15 @@ class RefillDemand:
                 self.rows[index, "running"].append((durations[index], future))
 
     @classmethod
-    def from_tasks(cls, tasks, tool_duration_s=None):
-        """Fit the same model to the indexed QA development traces."""
+    def from_tasks(cls, tasks, tool_duration_s=None, *, all_quota_tools=False):
+        """Fit refill demand to quota-consuming Search calls or all charged tools."""
         tapes = (
             {
                 "steps": [
                     {
                         "tool": "search"
-                        if step.required.tool == "search" and step.quota_required
+                        if step.quota_required
+                        and (all_quota_tools or step.required.tool == "search")
                         else "local",
                         "actor_duration_s": step.think_s,
                         "tool_duration_s": step.duration_s,

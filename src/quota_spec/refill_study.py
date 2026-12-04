@@ -30,6 +30,11 @@ REGIMES = (
     (4, 8, 5, 3.0),
     (8, 12, 3, 3.0),
 )
+THREE_SECOND_REGIMES = (
+    (4, 12, 3, 3.0),
+    (4, 8, 5, 3.0),
+    (8, 12, 3, 3.0),
+)
 DEV_SEEDS = (110, 111, 112)
 EVAL_SEEDS = (410, 411, 412, 413, 414)
 TUNING = {
@@ -38,7 +43,7 @@ TUNING = {
 }
 
 
-def study(dataset, bank, calibration, output):
+def study(dataset, bank, calibration, output, *, regimes=REGIMES):
     tapes = load_dataset(dataset)["tapes"]
     development, evaluation = tapes[:20], tapes[20:]
     history = TimedHistory(development)
@@ -54,7 +59,7 @@ def study(dataset, bank, calibration, output):
             "calibration": str(calibration),
             "development_ids": history.training_ids,
             "evaluation_ids": [t["task_id"] for t in evaluation],
-            "regimes": REGIMES,
+            "regimes": regimes,
             "development_seeds": DEV_SEEDS,
             "evaluation_seeds": EVAL_SEEDS,
             "tuning": TUNING,
@@ -116,13 +121,13 @@ def study(dataset, bank, calibration, output):
             random.Random(seed).shuffle(ordered)
             yield seed, ordered
 
-    demand = {service: RefillDemand(development, service) for _, _, _, service in REGIMES}
+    demand = {service: RefillDemand(development, service) for _, _, _, service in regimes}
     selections = []
     with (
         patch.object(socket.socket, "connect", side_effect=AssertionError("Offline study")),
         patch.object(socket.socket, "connect_ex", side_effect=AssertionError("Offline study")),
     ):
-        for regime in REGIMES:
+        for regime in regimes:
             selected = {}
             for family, options in TUNING.items():
                 scores = {}
@@ -182,8 +187,12 @@ def main():
     parser.add_argument("--bank", type=Path, required=True)
     parser.add_argument("--calibration", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--three-second-only", action="store_true", help="Run the poster’s three 3-second profiles."
+    )
     args = parser.parse_args()
-    study(args.dataset, args.bank, args.calibration, args.output)
+    regimes = THREE_SECOND_REGIMES if args.three_second_only else REGIMES
+    study(args.dataset, args.bank, args.calibration, args.output, regimes=regimes)
 
 
 if __name__ == "__main__":

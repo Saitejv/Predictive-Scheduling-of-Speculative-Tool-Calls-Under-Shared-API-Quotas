@@ -5,6 +5,9 @@ asks whether an agent's progress helps the scheduler decide when early searches
 are worth the shared quota. It expects a larger benefit under bursty arrivals
 and slow refills.
 
+The [poster evaluation](POSTER_EVALUATION.md) includes the 3-second HotpotQA
+comparison and the retail transfer sweep.
+
 ## Arrival-aware reserve
 
 The refill reserve now accounts for incoming work while worker slots are
@@ -36,7 +39,7 @@ slower than no speculation. All 150 replay runs respected quota. The test
 holds QA answers and guesses fixed across policies.
 
 [Benchmark summary](evidence/indexed-refill/summary.json) ·
-[Reproduction commands](../README.md#5-compare-the-combined-scheduler-with-both-branches)
+[Reproduction commands](../README.md#5-compare-indexed-qa-scheduling-policies)
 
 ## Implemented
 
@@ -45,7 +48,8 @@ holds QA answers and guesses fixed across policies.
 - Cross-agent admission and its own-agent comparison, the no-speculation and
   reserve baselines, and a greedy future-informed reference.
 - History and Kev evaluation, bounded forecast adapters, and key-free replay
-  from the archived inputs. The hosted Jev comparison is still unmeasured.
+  from the archived inputs. The indexed QA study used history and Kev. A separate
+  async HotpotQA study [measured Jev](QUOTA_WINS_2026-11-15.md).
 - Nonblocking optional admission, plus an experimental QA action format and
   entity guesser. The action validator rejects empty, placeholder and repeated
   BM25 searches. It can retry once and then ask for a final answer.

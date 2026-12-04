@@ -1,0 +1,329 @@
+[
+  {
+    "regime": [
+      4,
+      12,
+      3,
+      3.0
+    ],
+    "metrics": {
+      "none": {
+        "mean_queued_s": 148.7117926807805,
+        "p95_queued_s": 274.9430289517739,
+        "mean_completion_s": 14.357022870852962,
+        "p95_completion_s": 27.621354458038695,
+        "answer_makespan_s": 296.8064836605452,
+        "resource_makespan_s": 296.8064836605452,
+        "mean_required_wait_s": 0.0,
+        "unused_speculative_calls": 0,
+        "predictor_overhead_s": 0.0
+      },
+      "all": {
+        "mean_queued_s": 129.15739637137827,
+        "p95_queued_s": 240.34625768469414,
+        "mean_completion_s": 12.490399582374957,
+        "p95_completion_s": 25.90699275006773,
+        "answer_makespan_s": 258.76394335060616,
+        "resource_makespan_s": 259.0873533758102,
+        "mean_required_wait_s": 7.367347986603688e-05,
+        "unused_speculative_calls": 263,
+        "predictor_overhead_s": 0.0
+      },
+      "all_step4": {
+        "mean_queued_s": 129.82078124404754,
+        "p95_queued_s": 241.19348839486483,
+        "mean_completion_s": 12.563082808818582,
+        "p95_completion_s": 26.175629664037842,
+        "answer_makespan_s": 260.3641372026876,
+        "resource_makespan_s": 260.3641372026876,
+        "mean_required_wait_s": 0.0,
+        "unused_speculative_calls": 214,
+        "predictor_overhead_s": 0.0
+      },
+      "usage": {
+        "mean_queued_s": 129.82078124404754,
+        "p95_queued_s": 241.19348839486483,
+        "mean_completion_s": 12.563082808818582,
+        "p95_completion_s": 26.175629664037842,
+        "answer_makespan_s": 260.3641372026876,
+        "resource_makespan_s": 260.3641372026876,
+        "mean_required_wait_s": 0.0,
+        "unused_speculative_calls": 213.8,
+        "predictor_overhead_s": 0.0
+      },
+      "jev": {
+        "mean_queued_s": 133.054827082103,
+        "p95_queued_s": 247.48664842389115,
+        "mean_completion_s": 12.900881460845012,
+        "p95_completion_s": 26.40664868321037,
+        "answer_makespan_s": 268.0702072762127,
+        "resource_makespan_s": 268.0702072762127,
+        "mean_required_wait_s": 0.0,
+        "unused_speculative_calls": 187.4,
+        "predictor_overhead_s": 67.27639428196126
+      },
+      "history": {
+        "mean_queued_s": 130.6878056805131,
+        "p95_queued_s": 242.44525603221845,
+        "mean_completion_s": 12.631145883190547,
+        "p95_completion_s": 26.19145612124412,
+        "answer_makespan_s": 261.4639924560062,
+        "resource_makespan_s": 261.4639924560062,
+        "mean_required_wait_s": 0.0004132856806349342,
+        "unused_speculative_calls": 207,
+        "predictor_overhead_s": 0.9518081513640937
+      },
+      "fixed": {
+        "mean_queued_s": 129.82078124404754,
+        "p95_queued_s": 241.19348839486483,
+        "mean_completion_s": 12.563082808818582,
+        "p95_completion_s": 26.175629664037842,
+        "answer_makespan_s": 260.3641372026876,
+        "resource_makespan_s": 260.3641372026876,
+        "mean_required_wait_s": 0.0,
+        "unused_speculative_calls": 214,
+        "predictor_overhead_s": 0.0
+      },
+      "refill": {
+        "mean_queued_s": 129.2296709340687,
+        "p95_queued_s": 240.60991899325455,
+        "mean_completion_s": 12.496544548227067,
+        "p95_completion_s": 25.90699275006773,
+        "answer_makespan_s": 258.76727515025414,
+        "resource_makespan_s": 259.0906885670556,
+        "mean_required_wait_s": 7.357749630630549e-05,
+        "unused_speculative_calls": 263.6,
+        "predictor_overhead_s": 0.004650804994162172
+      },
+      "refill_own": {
+        "mean_queued_s": 129.22962683177866,
+        "p95_queued_s": 240.609846926076,
+        "mean_completion_s": 12.49654051717771,
+        "p95_completion_s": 25.90699275006773,
+        "answer_makespan_s": 258.7672103088553,
+        "resource_makespan_s": 259.09062245905807,
+        "mean_required_wait_s": 7.363565344089044e-05,
+        "unused_speculative_calls": 263.6,
+        "predictor_overhead_s": 0.0019246133888373151
+      }
+    }
+  },
+  {
+    "regime": [
+      4,
+      8,
+      5,
+      3.0
+    ],
+    "metrics": {
+      "none": {
+        "mean_queued_s": 148.7117926807805,
+        "p95_queued_s": 274.9430289517739,
+        "mean_completion_s": 14.357022870852962,
+        "p95_completion_s": 27.621354458038695,
+        "answer_makespan_s": 296.8064836605452,
+        "resource_makespan_s": 296.8064836605452,
+        "mean_required_wait_s": 0.0,
+        "unused_speculative_calls": 0,
+        "predictor_overhead_s": 0.0
+      },
+      "all": {
+        "mean_queued_s": 166.80102400833172,
+        "p95_queued_s": 313.58234619199067,
+        "mean_completion_s": 16.35092954405889,
+        "p95_completion_s": 34.15994233338861,
+        "answer_makespan_s": 336.70304031684066,
+        "resource_makespan_s": 336.90045718364416,
+        "mean_required_wait_s": 0.9371303207156597,
+        "unused_speculative_calls": 249.2,
+        "predictor_overhead_s": 0.0
+      },
+      "all_step4": {
+        "mean_queued_s": 156.5964443017752,
+        "p95_queued_s": 293.1805051326286,
+        "mean_completion_s": 15.32097067906885,
+        "p95_completion_s": 30.919695308618248,
+        "answer_makespan_s": 314.86561877503993,
+        "resource_makespan_s": 314.86561877503993,
+        "mean_required_wait_s": 0.697830754414733,
+        "unused_speculative_calls": 211.4,
+        "predictor_overhead_s": 0.0
+      },
+      "usage": {
+        "mean_queued_s": 138.64044356800616,
+        "p95_queued_s": 257.06586434803904,
+        "mean_completion_s": 13.367465304220095,
+        "p95_completion_s": 26.784888084430712,
+        "answer_makespan_s": 276.7931581234443,
+        "resource_makespan_s": 276.7931581234443,
+        "mean_required_wait_s": 0.01932786287552777,
+        "unused_speculative_calls": 115.8,
+        "predictor_overhead_s": 0.0
+      },
+      "jev": {
+        "mean_queued_s": 139.02453432137375,
+        "p95_queued_s": 259.3341170568252,
+        "mean_completion_s": 13.50583158224541,
+        "p95_completion_s": 26.93383172681206,
+        "answer_makespan_s": 280.7977382170211,
+        "resource_makespan_s": 280.7977382170211,
+        "mean_required_wait_s": 0.02166845043274017,
+        "unused_speculative_calls": 107.8,
+        "predictor_overhead_s": 74.704560948984
+      },
+      "history": {
+        "mean_queued_s": 139.1203045792825,
+        "p95_queued_s": 258.187258782002,
+        "mean_completion_s": 13.43249449048115,
+        "p95_completion_s": 26.901350784208624,
+        "answer_makespan_s": 278.00369222441805,
+        "resource_makespan_s": 278.00369222441805,
+        "mean_required_wait_s": 0.013846612819626378,
+        "unused_speculative_calls": 123.4,
+        "predictor_overhead_s": 0.9878716261853697
+      },
+      "fixed": {
+        "mean_queued_s": 139.75982974376703,
+        "p95_queued_s": 258.4430766081903,
+        "mean_completion_s": 13.50163788509133,
+        "p95_completion_s": 26.68360008255113,
+        "answer_makespan_s": 280.1022742994595,
+        "resource_makespan_s": 280.1022742994595,
+        "mean_required_wait_s": 0.04262068054189772,
+        "unused_speculative_calls": 117.6,
+        "predictor_overhead_s": 0.0
+      },
+      "refill": {
+        "mean_queued_s": 139.25006248898603,
+        "p95_queued_s": 258.6681297655887,
+        "mean_completion_s": 13.480201548643308,
+        "p95_completion_s": 26.851437266441643,
+        "answer_makespan_s": 279.1155605243519,
+        "resource_makespan_s": 279.1155605243519,
+        "mean_required_wait_s": 0.053725905962564866,
+        "unused_speculative_calls": 131.6,
+        "predictor_overhead_s": 0.004758714171475731
+      },
+      "refill_own": {
+        "mean_queued_s": 148.3780827583545,
+        "p95_queued_s": 277.03519947479947,
+        "mean_completion_s": 14.432321081356605,
+        "p95_completion_s": 29.65175415836857,
+        "answer_makespan_s": 296.6489628498472,
+        "resource_makespan_s": 296.78516165865875,
+        "mean_required_wait_s": 0.452779260834733,
+        "unused_speculative_calls": 181.2,
+        "predictor_overhead_s": 0.0018472009687684476
+      }
+    }
+  },
+  {
+    "regime": [
+      8,
+      12,
+      3,
+      3.0
+    ],
+    "metrics": {
+      "none": {
+        "mean_queued_s": 77.04765035108124,
+        "p95_queued_s": 141.57803612026618,
+        "mean_completion_s": 14.357022870852962,
+        "p95_completion_s": 27.621354458038695,
+        "answer_makespan_s": 156.34812024203129,
+        "resource_makespan_s": 156.34812024203129,
+        "mean_required_wait_s": 0.0,
+        "unused_speculative_calls": 0,
+        "predictor_overhead_s": 0.0
+      },
+      "all": {
+        "mean_queued_s": 72.22541885772924,
+        "p95_queued_s": 133.7398631166201,
+        "mean_completion_s": 13.646505187719448,
+        "p95_completion_s": 28.296889216417913,
+        "answer_makespan_s": 148.6480673750397,
+        "resource_makespan_s": 148.90802968345815,
+        "mean_required_wait_s": 0.32532747524470323,
+        "unused_speculative_calls": 263.2,
+        "predictor_overhead_s": 0.0
+      },
+      "all_step4": {
+        "mean_queued_s": 69.83512329092031,
+        "p95_queued_s": 128.39384786600712,
+        "mean_completion_s": 13.08036530643265,
+        "p95_completion_s": 26.99648779942654,
+        "answer_makespan_s": 141.9209821078577,
+        "resource_makespan_s": 141.9209821078577,
+        "mean_required_wait_s": 0.150803252943068,
+        "unused_speculative_calls": 214,
+        "predictor_overhead_s": 0.0
+      },
+      "usage": {
+        "mean_queued_s": 69.30681210512455,
+        "p95_queued_s": 126.40752604185836,
+        "mean_completion_s": 12.898835732146107,
+        "p95_completion_s": 26.288746358198114,
+        "answer_makespan_s": 140.60975760893197,
+        "resource_makespan_s": 140.60975760893197,
+        "mean_required_wait_s": 0.0063666377720489565,
+        "unused_speculative_calls": 166,
+        "predictor_overhead_s": 0.0
+      },
+      "jev": {
+        "mean_queued_s": 70.00590627108272,
+        "p95_queued_s": 128.7466464825702,
+        "mean_completion_s": 13.079451816888541,
+        "p95_completion_s": 26.700043341628042,
+        "answer_makespan_s": 143.2110958842968,
+        "resource_makespan_s": 143.2110958842968,
+        "mean_required_wait_s": 0.007822232061662363,
+        "unused_speculative_calls": 161,
+        "predictor_overhead_s": 78.70206559826912
+      },
+      "history": {
+        "mean_queued_s": 68.9293740902184,
+        "p95_queued_s": 126.275555157708,
+        "mean_completion_s": 12.84374782014751,
+        "p95_completion_s": 26.2944198984158,
+        "answer_makespan_s": 140.26890189867407,
+        "resource_makespan_s": 140.26890189867407,
+        "mean_required_wait_s": 0.01170588029062076,
+        "unused_speculative_calls": 180,
+        "predictor_overhead_s": 1.3229090899054428
+      },
+      "fixed": {
+        "mean_queued_s": 70.25800443054075,
+        "p95_queued_s": 129.16718114162796,
+        "mean_completion_s": 13.125620566305589,
+        "p95_completion_s": 26.545077715825755,
+        "answer_makespan_s": 143.66728236624039,
+        "resource_makespan_s": 143.86469923304395,
+        "mean_required_wait_s": 0.03388087845212015,
+        "unused_speculative_calls": 203,
+        "predictor_overhead_s": 0.0
+      },
+      "refill": {
+        "mean_queued_s": 69.16939465565865,
+        "p95_queued_s": 126.91869166635442,
+        "mean_completion_s": 12.91325706413034,
+        "p95_completion_s": 26.431770732218865,
+        "answer_makespan_s": 141.26710735762026,
+        "resource_makespan_s": 141.26710735762026,
+        "mean_required_wait_s": 0.04904375430357634,
+        "unused_speculative_calls": 196.6,
+        "predictor_overhead_s": 0.007716451620217413
+      },
+      "refill_own": {
+        "mean_queued_s": 69.98904041544029,
+        "p95_queued_s": 128.17776592375594,
+        "mean_completion_s": 13.106453801841162,
+        "p95_completion_s": 26.67275601658621,
+        "answer_makespan_s": 143.66685436605766,
+        "resource_makespan_s": 143.66685436605766,
+        "mean_required_wait_s": 0.13045949988559835,
+        "unused_speculative_calls": 212.8,
+        "predictor_overhead_s": 0.0017656885844189673
+      }
+    }
+  }
+]

@@ -6,8 +6,23 @@ This project tests when an agent should start a search before it knows it needs
 the result. Each early search spends part of a shared quota. The scheduler can
 decline an early search if it would make another agent wait.
 
-- [Project proposal](CSE_585_Project_Proposal_oct_23.pdf)
-- [Code and evaluation status](docs/STATUS.md)
+## Start here
+
+The course project includes the async HotpotQA runtime, the indexed QA runner,
+and an offline transfer test on τ-bench Retail. The [project
+proposal](CSE_585_Project_Proposal_oct_23.pdf) describes the original scope.
+
+| What to review | Code | Evidence |
+| --- | --- | --- |
+| Async execution and quota control | [HotpotQA runtime](src/quota_spec/hotpot_runtime.py), [gateway](src/quota_spec/gateway.py), [admission policies](src/quota_spec/policies.py) | [Live async pilot](docs/ASYNC_SPECULATION_VALIDATION_2026-11-13.md), [3-second HotpotQA replay](docs/evidence/poster/hotpotqa-three-second.json) |
+| Indexed QA and peers | [Indexed runner](src/quota_spec/qa.py), [arrival reserve](src/quota_spec/refill_reserve.py) | [Matched replay](docs/evidence/indexed-refill/summary.json), [fresh arrival cohort](docs/evidence/indexed-refill/arrival-confirmation.json) |
+| Retail transfer | [Trace adapter](src/quota_spec/ecommerce.py), [latency and quota sweep](src/quota_spec/ecommerce_transfer.py) | [Retail results](docs/evidence/poster/retail-transfer.json) |
+
+For the quickest check, run `make setup` and
+`make indexed-offline OUTPUT=results/staff-demo`. The mock workflow requires
+no model credentials. See [poster results and reproduction](docs/POSTER_EVALUATION.md)
+for the benchmark settings, the retail command, and which HotpotQA results
+require separately archived traces. [Detailed project status](docs/STATUS.md)
 
 ## 1. Set up the code
 
@@ -200,10 +215,10 @@ QUOTA_HORIZON_S=.4 QUOTA_SAMPLES=8 QUOTA_OVERHEAD_S="$CHARGE" \
 
 [Experiment notes](docs/EXPERIMENTS.md)
 
-## 5. Compare the combined scheduler with both branches
+## 5. Compare indexed QA scheduling policies
 
-The combined policy uses the indexed query menu and the cleanup branch's
-refill reserve. It uses development traces to estimate how many required
+The combined policy uses the indexed query menu and the peer-aware refill
+reserve introduced in the async study. It uses development traces to estimate how many required
 searches active agents may issue before the next refill. Required searches
 keep priority while optional decisions run.
 
