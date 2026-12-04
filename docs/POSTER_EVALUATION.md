@@ -11,14 +11,34 @@ candidate timing, and development-only tuning. [Live pilot
 billing and reuse](ASYNC_SPECULATION_VALIDATION_2026-11-13.md) came from a
 separate single-agent experiment.
 
-The 3-second study uses separately archived HotpotQA trajectories and Jev
-forecasts. With the team's archive mounted, run:
+The published table used async-study commit
+[`16e2d74`](https://github.com/Saitejv/Predictive-Scheduling-of-Speculative-Tool-Calls-Under-Shared-API-Quotas/tree/16e2d74860d78e988a122ead4ae4e8158ee58657)
+and separately archived HotpotQA trajectories and Jev forecasts. To use that
+version while keeping your checkout on `main`, set the three absolute paths
+below and run:
 
 ```bash
-.venv/bin/python -m quota_spec.refill_study --three-second-only \
-  /path/to/replication-cohort --bank /path/to/bank.json \
-  --calibration /path/to/calibration.json --output results/hotpotqa-three-second-repeat
+COHORT=/path/to/replication-cohort
+BANK=/path/to/bank.json
+CALIBRATION=/path/to/calibration.json
+REPLAY_SOURCE=$(mktemp -d)
+git archive 16e2d74860d78e988a122ead4ae4e8158ee58657 src | tar -x -C "$REPLAY_SOURCE"
+PYTHONPATH="$REPLAY_SOURCE/src" .venv/bin/python - "$COHORT" "$BANK" "$CALIBRATION" <<'PYTHON'
+import sys
+from pathlib import Path
+from quota_spec import refill_study
+
+refill_study.REGIMES = ((4, 12, 3, 3.0), (4, 8, 5, 3.0), (8, 12, 3, 3.0))
+cohort, bank, calibration = map(Path, sys.argv[1:])
+refill_study.study(cohort, bank, calibration, Path("results/hotpotqa-three-second-repeat"))
+PYTHON
 ```
+
+To evaluate the scheduler as merged on `main`, run
+`python -m quota_spec.refill_study --three-second-only` with the same archive.
+The merged predictive controller rechecks the dispatch window and prioritizes
+required calls differently, so its Jev timings differ from the poster's
+pinned run. Measured Python decision time can also vary by machine.
 
 The repository includes an indexed benchmark that runs from committed inputs
 without the capture archive. See the [indexed reproduction
