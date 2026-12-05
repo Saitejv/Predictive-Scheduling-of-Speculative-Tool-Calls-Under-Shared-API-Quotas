@@ -1,7 +1,9 @@
 # Poster results and reproduction
 
 [Final poster PDF](poster.pdf) · [Editable poster](poster.pptx) ·
-[Machine-readable results](evidence/poster/modern-model-results.json)
+[Machine-readable results](evidence/poster/modern-model-results.json) ·
+[Fast-quota diagnosis & replay](evidence/poster/fast-quota-diagnosis-and-replay.json) ·
+[Same-actor & live verification](evidence/poster/fast-quota-same-actor-and-live.json)
 
 ## Submission benchmarks
 
@@ -135,4 +137,97 @@ PYTHONPATH=src python scripts/replay_admission_policies.py \
   --bank results/quota-win-2026-11-15-replication-forecasts/bank.json \
   --calibration results/quota-win-2026-11-15-replication-calibration.json \
   --output results/paired-admission-replay
+```
+
+## Fast-quota bottleneck diagnosis and fixes
+
+To diagnose why speculative search failed to beat No Speculation in the
+`native_8_workers` (`8` workers, `12 calls / 3 s`, measured Search) baseline
+([`paired-admission-results.json`](evidence/poster/paired-admission-results.json)),
+we analyzed all `260` draft windows (`446` eligible candidates) in the held-out
+`EVAL (80)` cohort (`gpt-4.1-mini` actor median `0.733 s`, measured Search median
+`0.654 s`, recorded two-stage draft median `1.824 s`), audited `QuotaGuard` and
+`CurrentCapacity` wait dynamics, and added [`fast-quota-diagnosis-and-replay.json`](evidence/poster/fast-quota-diagnosis-and-replay.json)
+and [`fast-quota-same-actor-and-live.json`](evidence/poster/fast-quota-same-actor-and-live.json).
+
+1. **Candidate timing and accuracy bottleneck:** `362 / 446` (`81.2%`) candidates never matched any future Search; of the `84` matches (`18.8%`), `43` (`51.2%`) arrived after the required call needed them (median lead `-0.040 s`) because `1.824 s` two-stage generation exceeded the `0.733 s + 0.654 s` step budget. Only `38 / 260` windows (`14.6%`) produced a timely match (`0.239 s` max uncontended savings per task). A future-informed oracle restricted to timely candidates reaches `6.895 s` (`0.268 s` wait, `28.8` hits) versus `6.916 s` (`0.215 s` wait) for No Speculation (`-0.021 s`), because `gpt-4.1-mini` at `8` workers already oversubscribes `12 calls / 3 s` (~`17.3` required calls / `3 s`).
+2. **Admission stalls (`CurrentCapacity` vs. `QuotaGuard` vs. `SlackGuard`):** `CurrentCapacity` launched `167.4` speculative calls (`12.8` hits) and stalled required searches from `0.215 s` to `1.239 s` (`10.398 s` mean). `QuotaGuard` protected required work (`0.217 s` wait) but escalated AIMD `pressure` on required-only waits (`spec_in_window = 0`), collapsing to `1.6` launches (`0.4` hits). **`SlackGuard`** ([`src/quota_spec/policies.py`](../src/quota_spec/policies.py)) bounds unblamed required-only pressure (`req_only_cap=1.75`, `pressure_cap=2.5`), uses rate+peer slack blending, enforces `rank_margin`, and pre-gates drafting (`admit_width`) so `Step 0` can run while deep required queues near refill skip wasted draft LLM calls.
+3. **Single-call targeted drafting (`targeted_quota`):** On `DEV (20)` (`54` windows), replacing width-2 `direct` (`31.5%` rank-1 hit rate at `0.397 s`) with width-1 `targeted_quota` (`In-flight Thought`, canonical title + bridge-hop abstention rules, `max_tokens=96`, `reasoning=none`) lifted rank-1 precision to `80.8%` at `0.334 s` median draft latency.
+
+### Fixed-candidate replay (`EVAL (80)`, 11 policies)
+
+Re-running [`scripts/replay_admission_policies.py`](../scripts/replay_admission_policies.py)
+with `SlackGuard` across the five frozen-candidate settings (`5` orders × `80` questions):
+
+| Policy | Native 8w (`12/3 s`) | Native 4w (`12/3 s`) | Tight 4w (`6/4 s`) | Slow 4w (`3 s`, `8/5 s`) | Slow 8w (`3 s`, `12/3 s`) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `no_speculation` | `6.916 s` (`0.215 s`) | `6.164 s` (`0.000 s`) | `9.195 s` (`0.866 s`) | `14.357 s` (`0.000 s`) | `14.357 s` (`0.000 s`) |
+| `current_capacity` | `10.398 s` (`1.239 s`) | `6.443 s` (`0.141 s`) | `13.389 s` (`2.095 s`) | `15.803 s` (`0.815 s`) | `13.646 s` (`0.310 s`) |
+| `quota_guard` | `6.921 s` (`0.217 s`) | `6.039 s` (`0.006 s`) | `9.217 s` (`0.872 s`) | `13.251 s` (`0.020 s`) | `12.903 s` (`0.002 s`) |
+| `slack_guard` | `6.915 s` (`0.217 s`) | `6.034 s` (`0.001 s`) | `9.195 s` (`0.866 s`) | `13.347 s` (`0.012 s`) | `13.060 s` (`0.000 s`) |
+| `calibrated_jev_full` | `6.918 s` (`0.218 s`) | `6.082 s` (`0.001 s`) | `9.195 s` (`0.866 s`) | `13.572 s` (`0.015 s`) | `13.433 s` (`0.003 s`) |
+
+Values in parentheses show `mean_required_wait_s`. On held-out `τ`-bench Retail
+(`250 ms` tools, `cap=4`), `SlackGuard` averages `34.552 s` (`0.216 s` wait, `0.8`
+unused) vs. `QuotaGuard` `34.612 s` and `NoSpeculation` `34.736 s`.
+
+### Controlled same-actor-path comparison (`scripts/replay_same_actor_paths.py`)
+
+Holding actor actions, actor timings, measured Search durations, arrival orders,
+and shared quota fixed while charging recorded `google/gemini-2.5-flash-lite` draft
+latency and cost across `5` seeded orders:
+
+| Cohort & Draft Arm | `native_8_workers` Mean (W/T/L) | Wait (s) | Hits / Spec (`Unused`) | Draft Cost |
+| --- | ---: | ---: | ---: | ---: |
+| `EVAL (80)` (`gpt-4.1-mini` paths, `rho = 1.44 > 1`) — `no_speculation` | `6.916 s` (`0/5/0`) | `0.215` | `0.0 / 0.0` (`0.0`) | `$0.0000` |
+| `EVAL (80)` — `direct_w2` + `current_capacity` | `9.632 s` (`0/0/5`) | `1.068` | `43.4 / 158.4` (`117.6`) | `$0.0258` |
+| `EVAL (80)` — `direct_w2` + `quota_guard` | `6.899 s` (`2/1/2`) | `0.218` | `6.0 / 5.4` (`1.0`) | `$0.0081` |
+| `EVAL (80)` — `targeted_w1` + `slack_guard` | `6.902 s` (`3/1/1`) | `0.215` | `3.0 / 3.0` (`0.4`) | `$0.0047` |
+| **`Unused (32)`** (`gpt-6-luna` paths, `offset=624`) — **`no_speculation`** | **`7.750 s` (`0/5/0`)** | **`0.000`** | `0.0 / 0.0` (`0.0`) | `$0.0000` |
+| **`Unused (32)`** — `direct_w2` + `current_capacity` | `8.148 s` (`0/0/5`) | `0.318` | `39.8 / 77.8` (`38.0`) | `$0.0087` |
+| **`Unused (32)`** — `direct_w2` + `quota_guard` | **`7.434 s` (`5/0/0`)** | `0.009` | `27.8 / 44.4` (`16.6`) | `$0.0073` |
+| **`Unused (32)`** — **`targeted_w1` + `slack_guard`** | **`7.439 s` (`5/0/0`)** | **`0.001`** | **`26.2 / 33.4` (`8.2`)** | **`$0.0049`** |
+
+On the genuinely unused `32`-question `gpt-6-luna` confirmation cohort (actor median
+`1.561 s`, Search median `0.369 s`, draft rank-1 precision `71.2%` vs. `50.0%`),
+naive `direct_w2 + current_capacity` regresses `5/5` orders (`+0.397 s`), whereas
+both **`direct_w2 + quota_guard`** (`-0.317 s`, `5/0/0`) and **`targeted_w1 + slack_guard`**
+(`-0.311 s`, `5/0/0`, `p95` `21.198 s` vs `21.802 s`, `0.001 s` wait, `-38%` draft cost)
+reliably beat No Speculation with zero required-search bottlenecks.
+
+### Live 8-worker verification (`offset=656, count=16`, separate from fixed-path replay)
+
+Running live closed-loop workers (`8` agents, `12 calls / 3 s`, `openai/gpt-6-luna` +
+`google/gemini-2.5-flash-lite`, measured Wikipedia Search, all 4 arms passing
+`live_context_audit`) on `16` unused questions:
+
+| Live Arm | Mean Answer (s) | Batch Makespan (s) | Req Wait (s) | Hits / Spec (`Unused`) | Actor Sum / Search Exec (s) | Total Cost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `no_speculation` | `9.723` | `28.560` | `0.000` | `0 / 0` (`0`) | `8.320` / `1.352` | `$0.0252` |
+| `current_capacity_direct` | `10.563` | `32.156` | `0.569` | `21 / 50` (`30`) | `8.858` / `0.838` | `$0.0287` |
+| `quota_guard_direct_quota` | `9.181` | `29.263` | `0.019` | `12 / 25` (`13`) | `8.253` / `0.829` | `$0.0252` |
+| `slack_guard_targeted_quota` | `9.874` | **`26.239`** | **`0.000`** | **`15 / 22` (`8`, `68.2%`)** | `9.225` / **`0.608`** | `$0.0278` |
+
+Because live actor trajectories vary independently across arms, `slack_guard_targeted_quota`
+incurred `+0.905 s` more main-model think time (`9.225 s` vs `8.320 s`) while cutting
+per-question Search+Wait overhead by `55%` (`0.608 s` vs `1.352 s`), achieving zero
+wait, `68.2%` hit efficiency, and the fastest end-to-end batch makespan (`26.239 s` vs `28.560 s`).
+Total API spend across all development ablations, confirmation draft banks, and live
+runs was **`$0.23627`** (within the `$4.00` cap).
+
+Reproduction (key-free replays):
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/replay_admission_policies.py \
+  results/quota-win-2026-11-15-replication-cohort \
+  --bank results/quota-win-2026-11-15-replication-forecasts/bank.json \
+  --calibration results/quota-win-2026-11-15-replication-calibration.json \
+  --output results/paired-admission-replay-v2
+
+PYTHONPATH=src .venv/bin/python scripts/replay_same_actor_paths.py \
+  results/unused-luna-32-cohort \
+  --draft-bank results/unused-luna-32-cohort/draft_bank.json \
+  --no-two-stage \
+  --split all \
+  --output results/same-actor-unused32-replay
 ```

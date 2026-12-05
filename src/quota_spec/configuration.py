@@ -11,6 +11,7 @@ from .policies import (
     FixedReserve,
     NoSpeculation,
     QuotaGuard,
+    SlackGuard,
     UsageForecastReserve,
 )
 from .prediction import HistoryPredictor
@@ -70,6 +71,7 @@ def configured_policy(name=None, *, workers=None):
         "fixed_reserve": lambda: FixedReserve(int(os.environ.get("QUOTA_RESERVE", "1"))),
         "usage_forecast": UsageForecastReserve,
         "quota_guard": QuotaGuard,
+        "slack_guard": SlackGuard,
     }
     if name in baselines:
         return baselines[name]()

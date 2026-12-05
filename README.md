@@ -18,7 +18,8 @@ proposal](CSE_585_Project_Proposal_oct_23.pdf) describes the original scope.
 | What to review | Code | Evidence |
 | --- | --- | --- |
 | Controlled HotpotQA admission replay | [Replay script](scripts/replay_admission_policies.py), [replay engine](src/quota_spec/frozen_replay.py) | [Paired results and settings](docs/POSTER_EVALUATION.md#controlled-hotpotqa-admission-replay) |
-| Live HotpotQA pilot | [HotpotQA runtime](src/quota_spec/hotpot_runtime.py), [admission policies](src/quota_spec/policies.py) | [Live results and settings](docs/POSTER_EVALUATION.md#live-hotpotqa) |
+| Controlled same-actor draft & gating replay | [Same-actor script](scripts/replay_same_actor_paths.py), [targeted planner](src/quota_spec/quota_speculation.py) | [Diagnosis, SlackGuard & unused-32 confirmation](docs/POSTER_EVALUATION.md#fast-quota-bottleneck-diagnosis-and-fixes) |
+| Live HotpotQA pilot & verification | [HotpotQA runtime](src/quota_spec/hotpot_runtime.py), [admission policies](src/quota_spec/policies.py) | [Live results and settings](docs/POSTER_EVALUATION.md#live-hotpotqa) |
 | Fixed-path retail timing replay | [Replay script](scripts/replay_poster_retail.py), [replay engine](src/quota_spec/replay.py) | [Retail replay inputs and settings](docs/POSTER_EVALUATION.md#τ-bench-retail-timing-replay) |
 
 For the quickest check, run `make setup` and

@@ -108,9 +108,9 @@ class MockChat:
         if role == "observation_speculator":
             return "Mock entity has a keyword. It is a mock page."
         if role == "speculative_actor":
-            from .quota_speculation import DIRECT_MARKER, MARKER
+            from .quota_speculation import DIRECT_MARKER, MARKER, TARGETED_MARKER
 
-            if DIRECT_MARKER in prompt:
+            if DIRECT_MARKER in prompt or TARGETED_MARKER in prompt:
                 return json.dumps(
                     {
                         "queries": ["Mock first"]
@@ -213,10 +213,12 @@ class Runtime:
             "quota_team",
             "direct",
             "direct_quota",
+            "targeted",
+            "targeted_quota",
         ):
             raise ValueError("Unknown speculation planner")
         if (
-            speculation_planner in ("quota", "team", "quota_team", "direct_quota")
+            speculation_planner in ("quota", "team", "quota_team", "direct_quota", "targeted_quota")
             and coordinator is None
         ):
             raise ValueError("Quota planner requires the shared coordinator")
@@ -442,18 +444,50 @@ class Runtime:
             )
 
         async def speculate_direct(
-            window, target_step, target_width, task_snapshot, in_flight, seen_queries, boundary
+            window,
+            target_step,
+            target_width,
+            task_snapshot,
+            in_flight,
+            seen_queries,
+            boundary,
+            in_flight_thought="",
         ):
             try:
-                from .quota_speculation import direct_prompt, direct_quota_prompt, parse_queries
+                from .quota_speculation import (
+                    direct_prompt,
+                    direct_quota_prompt,
+                    parse_queries,
+                    targeted_prompt,
+                    targeted_quota_prompt,
+                )
 
                 quota_context = (
                     self.coordinator.simplified_quota_context(episode)
-                    if self.speculation_planner == "direct_quota"
+                    if self.speculation_planner in ("direct_quota", "targeted_quota")
                     else None
                 )
-                prompt = (
-                    direct_quota_prompt(
+                if self.speculation_planner == "targeted_quota":
+                    prompt = targeted_quota_prompt(
+                        task_snapshot,
+                        target_step,
+                        target_width,
+                        in_flight,
+                        in_flight_thought,
+                        seen_queries,
+                        quota_context,
+                    )
+                elif self.speculation_planner == "targeted":
+                    prompt = targeted_prompt(
+                        task_snapshot,
+                        target_step,
+                        target_width,
+                        in_flight,
+                        in_flight_thought,
+                        seen_queries,
+                    )
+                elif self.speculation_planner == "direct_quota":
+                    prompt = direct_quota_prompt(
                         self.direct_examples,
                         task_snapshot,
                         target_step,
@@ -462,8 +496,8 @@ class Runtime:
                         seen_queries,
                         quota_context,
                     )
-                    if self.speculation_planner == "direct_quota"
-                    else direct_prompt(
+                else:
+                    prompt = direct_prompt(
                         self.direct_examples,
                         task_snapshot,
                         target_step,
@@ -471,7 +505,6 @@ class Runtime:
                         in_flight,
                         seen_queries,
                     )
-                )
                 self.events.emit(
                     "speculation_planner_context",
                     episode=episode,
@@ -505,6 +538,7 @@ class Runtime:
                         "planner": self.speculation_planner,
                         "quota_context": quota_context,
                         "in_flight": in_flight,
+                        "in_flight_thought": in_flight_thought,
                         "seen": seen_queries,
                     },
                     {"thought": "", "actions": candidates, "all_parsed_actions": candidates},
@@ -625,15 +659,27 @@ class Runtime:
                     "optional_failed", episode=episode, step=step, failure=type(exc).__name__
                 )
 
-        def schedule_direct(target_step, task_snapshot, in_flight, seen_queries, boundary):
+        def schedule_direct(
+            target_step,
+            task_snapshot,
+            in_flight,
+            seen_queries,
+            boundary,
+            in_flight_thought="",
+        ):
             gate_step = 1 if target_step == 1 else target_step - 1
             if self.max_generation_step is not None and gate_step > self.max_generation_step:
                 stats["generation_windows_suppressed"] += 1
                 return
-            width = (
-                self.coordinator.optional_generation_width(episode, self.speculative_width)
-                if self.coordinator is not None
+            requested = (
+                1
+                if self.speculation_planner in ("targeted", "targeted_quota")
                 else self.speculative_width
+            )
+            width = (
+                self.coordinator.optional_generation_width(episode, requested)
+                if self.coordinator is not None
+                else requested
             )
             if width <= 0:
                 stats["generation_windows_suppressed"] += 1
@@ -656,12 +702,18 @@ class Runtime:
                         in_flight,
                         seen_queries,
                         boundary,
+                        in_flight_thought,
                     )
                 )
             )
 
         try:
-            direct_mode = self.speculation_planner in ("direct", "direct_quota")
+            direct_mode = self.speculation_planner in (
+                "direct",
+                "direct_quota",
+                "targeted",
+                "targeted_quota",
+            )
             for step in range(1, self.max_steps + 1):
                 actor_phase.update(step=step, thinking=True)
                 self.events.emit("actor_started", episode=episode, step=step)
@@ -727,6 +779,7 @@ class Runtime:
                                     action,
                                     sorted(requested_queries | set(cache)),
                                     boundary,
+                                    in_flight_thought=thought,
                                 )
                             elif (
                                 self.max_generation_step is not None

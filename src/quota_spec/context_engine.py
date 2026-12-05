@@ -15,7 +15,7 @@ from .admission import AdmissionConfig, PredictiveAdmission
 from .artifacts import append_json
 from .hotpot_runtime import split_action
 from .models import AgentState, Call, KnownExecution, Observation, QueuedCall, Snapshot
-from .policies import QuotaGuard, UsageForecastReserve
+from .policies import QuotaGuard, SlackGuard, UsageForecastReserve
 from .prediction import bounded_context
 from .quota import FixedWindowQuota
 
@@ -162,6 +162,7 @@ class ContextCoordinator:
             "fixed_reserve",
             "usage_reserve",
             "quota_guard",
+            "slack_guard",
             "history_full",
             "jev_full",
             "jev_own",
@@ -174,6 +175,7 @@ class ContextCoordinator:
         self.history, self.forecasts, self.reserve = history, forecasts, reserve
         self.usage_reserve = UsageForecastReserve(reserve) if policy == "usage_reserve" else None
         self.quota_guard = QuotaGuard(min_reserve=reserve) if policy == "quota_guard" else None
+        self.slack_guard = SlackGuard(min_reserve=reserve) if policy == "slack_guard" else None
         self.config = AdmissionConfig(samples=samples, horizon_s=horizon_s, nonblocking=True)
         self.agents, self.versions, self.approvals = {}, {}, {}
         self.queue, self.reservations, self.executions = deque(), set(), {}
@@ -220,8 +222,9 @@ class ContextCoordinator:
         refill_s = round(max(0.0, (window_index + 1) * self.quota.window_s - now), 1)
         other_workers = sum(1 for eid in self.agents if eid != episode)
         queued_required = len(self.queue)
-        pressure = self.quota_guard.pressure if self.quota_guard is not None else 1.0
-        saturated = self.quota_guard.saw_saturation if self.quota_guard is not None else False
+        guard = self.slack_guard if self.slack_guard is not None else self.quota_guard
+        pressure = guard.pressure if guard is not None else 1.0
+        saturated = guard.saw_saturation if guard is not None else False
         if (
             queued_required > 0
             or saturated
@@ -323,6 +326,12 @@ class ContextCoordinator:
                 requested_width,
                 eta_s=eta_s,
             )
+        if self.slack_guard is not None:
+            return self.slack_guard.admit_width(
+                self.observation(episode, "generation gate"),
+                requested_width,
+                eta_s=eta_s,
+            )
         return requested_width
 
     async def admit_candidate(self, episode, query, valid, *, rank=1):
@@ -350,6 +359,27 @@ class ContextCoordinator:
         elif self.quota_guard is not None:
             admitted = self.quota_guard.admit(self.observation(episode, query), rank=rank)
             reason, detail = "quota_guard", dict(self.quota_guard.last_decision)
+        elif self.slack_guard is not None:
+            # Re-check across window decay/refill while candidate stays valid so early
+            # Step-0/1 candidates near a reset are not prematurely discarded.
+            while valid() and episode in self.agents:
+                admitted = self.slack_guard.admit(self.observation(episode, query), rank=rank)
+                reason, detail = "slack_guard", dict(self.slack_guard.last_decision)
+                if admitted:
+                    break
+                rem_s = self.quota.next_refill(self.now()) - self.now()
+                if rem_s > 1.0:
+                    break
+                waiter = self._optional_event.wait()
+                timeout = min(0.05, max(0.002, rem_s))
+                try:
+                    await asyncio.wait_for(waiter, timeout=timeout)
+                except TimeoutError:
+                    pass
+                if self.queue:
+                    await asyncio.sleep(0)
+            if not valid() or episode not in self.agents:
+                admitted, reason = False, "expired"
         if self.policy in {"jev_full", "jev_own", "history_full"}:
             admitted = False
             for _ in range(2):
@@ -451,6 +481,13 @@ class ContextCoordinator:
                 "admission_claim_rejected", episode=episode, query=query, reason="quota_guard"
             )
             return False
+        if self.slack_guard is not None and not self.slack_guard.admit(
+            self.observation(episode, query, now=now), rank=rank
+        ):
+            self.events.emit(
+                "admission_claim_rejected", episode=episode, query=query, reason="slack_guard"
+            )
+            return False
         if not self.quota.consume(now):
             return False
         self.reservations.add((episode, query))
@@ -477,6 +514,8 @@ class ContextCoordinator:
                         wait_s = now - ticket[2] if waited else 0.0
                         if self.quota_guard is not None and waited and wait_s > 0:
                             self.quota_guard.observe_wait(wait_s)
+                        if self.slack_guard is not None and waited and wait_s > 0:
+                            self.slack_guard.observe_wait(wait_s)
                         self.condition.notify_all()
                         if not self.queue:
                             self._pulse_optional()

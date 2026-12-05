@@ -101,9 +101,17 @@ class LiveChat:
                 int.from_bytes(hashlib.sha256(identity.encode()).digest()[:4], "big") & 0x7FFFFFFF
             )
         if role == "speculative_actor":
-            from .quota_speculation import DIRECT_MARKER, DIRECT_SEPARATOR, MARKER, response_format
+            from .quota_speculation import (
+                DIRECT_MARKER,
+                DIRECT_SEPARATOR,
+                MARKER,
+                TARGETED_MARKER,
+                response_format,
+            )
 
-            if prompt.startswith(DIRECT_MARKER + "\n") and DIRECT_SEPARATOR in prompt:
+            is_targeted = prompt.startswith(TARGETED_MARKER + "\n") and DIRECT_SEPARATOR in prompt
+            is_direct = prompt.startswith(DIRECT_MARKER + "\n") and DIRECT_SEPARATOR in prompt
+            if is_targeted or is_direct:
                 system_content, user_content = prompt.split(DIRECT_SEPARATOR, 1)
                 payload["messages"] = [
                     {"role": "system", "content": system_content},
@@ -111,7 +119,7 @@ class LiveChat:
                 ]
                 payload["temperature"] = 0.0
                 payload["top_p"] = 1.0
-                payload["max_tokens"] = 64
+                payload["max_tokens"] = 96 if is_targeted else 64
                 payload.pop("frequency_penalty")
                 payload.pop("presence_penalty")
                 max_items = (

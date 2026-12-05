@@ -105,7 +105,8 @@ async def run(args):
     if args.optional_slots is not None and args.optional_slots < 1:
         raise ValueError("Use at least one optional inference slot")
     if (
-        args.speculation_planner not in ("legacy", "direct", "direct_quota")
+        args.speculation_planner
+        not in ("legacy", "direct", "direct_quota", "targeted", "targeted_quota")
         and args.policy != "current_capacity"
     ):
         raise ValueError("Direct quota-prompt planners replace Jev: use --policy current_capacity")
@@ -442,6 +443,7 @@ def parser():
             "fixed_reserve",
             "usage_reserve",
             "quota_guard",
+            "slack_guard",
             "history_full",
             "jev_full",
             "jev_own",
@@ -487,7 +489,17 @@ def parser():
     p.add_argument("--generation-step-budget", type=int, default=None)
     p.add_argument(
         "--speculation-planner",
-        choices=("legacy", "blind", "quota", "team", "quota_team", "direct", "direct_quota"),
+        choices=(
+            "legacy",
+            "blind",
+            "quota",
+            "team",
+            "quota_team",
+            "direct",
+            "direct_quota",
+            "targeted",
+            "targeted_quota",
+        ),
         default="legacy",
         help="Optional Search planner: direct/direct_quota skip observation prediction for fast single-call speculation; direct_quota passes simplified quota/contention state to the speculator.",
     )

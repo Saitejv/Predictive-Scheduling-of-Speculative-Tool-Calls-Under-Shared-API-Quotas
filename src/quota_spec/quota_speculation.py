@@ -4,6 +4,7 @@ import json
 
 MARKER = "SPECULATIVE SEARCH PLANNER (optional branch only)"
 DIRECT_MARKER = "DIRECT SPECULATIVE ACTION PLANNER (optional branch only)"
+TARGETED_MARKER = "TARGETED SPECULATIVE ACTION PLANNER (optional branch only)"
 DIRECT_SEPARATOR = "\n---\n"
 
 
@@ -92,6 +93,79 @@ def direct_quota_prompt(examples, prefix, step, width, in_flight, seen, quota):
         + quota_note
         + f"\nFor upcoming search step {step}+, propose up to {width} distinct "
         "exact Wikipedia article titles ordered by likelihood."
+    )
+
+
+TARGETED_RULES = (
+    "\nYou predict at most ONE exact Wikipedia Search[title] query that a slower ReAct QA agent will execute next.\n"
+    "Rules:\n"
+    "1. Preserve exact entity spelling and capitalization from the question, context, or actor thought.\n"
+    "2. Output canonical Wikipedia article titles only (under 8 words, never a sentence) — NEVER invent search phrases like 'X wife', 'X cast', 'X discography', or 'X awards'.\n"
+    '3. ABSTAIN by returning {"queries":[]} if:\n'
+    "   - The question asks to filter/find an unnamed entity by attributes (e.g., 'What type of X...', 'Which footballer born...') where no clear Wikipedia title is named.\n"
+    "   - The next entity depends on reading the In-flight Action's unseen Wikipedia result (a bridge hop).\n"
+    "   - The actor already has enough context to Lookup or Finish.\n"
+    "   - You are not highly confident in the exact Wikipedia title.\n"
+    "4. Never repeat queries already searched or prefetched.\n"
+    "Examples:\n"
+    '- Question: Were Scott Derrickson and Ed Wood of the same nationality? | Initial before Step 1 -> {"queries":["Scott Derrickson"]}\n'
+    '- Question: What type of crab is grown in fisheries? | Initial before Step 1 -> {"queries":[]}\n'
+    '- Question: Were Scott Derrickson and Ed Wood of the same nationality? | Thought 1: Need nationality of both. | In-flight Action 1: Search[Scott Derrickson] | Seen: ["Scott Derrickson"] -> {"queries":["Ed Wood"]}\n'
+    '- Question: What job did the wife of the director of Aaina have? | Thought 1: First find director of Aaina. | In-flight Action 1: Search[Aaina] | Seen: ["Aaina"] -> {"queries":[]}\n'
+    '- Question: Who starred in the film? | Obs 1 mentions Arthur Pendelton. | Thought 1: Ready to check details in Obs 1 -> {"queries":[]}\n'
+    'Return ONLY JSON: {"queries":["Exact Title"]} or {"queries":[]}.'
+)
+
+
+def targeted_prompt(prefix, step, width, in_flight, in_flight_thought, seen):
+    header = TARGETED_MARKER + TARGETED_RULES + DIRECT_SEPARATOR
+    thought_line = (
+        f"In-flight Thought {step - 1}: {in_flight_thought}\n" if in_flight_thought else ""
+    )
+    active = (
+        f"{thought_line}In-flight Action {step - 1}: {in_flight}\n"
+        if in_flight is not None
+        else "Initial planning before Step 1 action.\n"
+    )
+    return (
+        header
+        + prefix
+        + active
+        + "Already searched or prefetched (do not repeat): "
+        + json.dumps(seen, sort_keys=True, separators=(",", ":"))
+        + '\nUnused searches waste shared quota: return {"queries":[]} unless the next exact Wikipedia title is explicitly named and nearly certain.\n'
+        + f"For upcoming search step {step}+, propose up to {width} distinct exact Wikipedia title (or [] to abstain)."
+    )
+
+
+def targeted_quota_prompt(prefix, step, width, in_flight, in_flight_thought, seen, quota):
+    header = TARGETED_MARKER + TARGETED_RULES + DIRECT_SEPARATOR
+    thought_line = (
+        f"In-flight Thought {step - 1}: {in_flight_thought}\n" if in_flight_thought else ""
+    )
+    active = (
+        f"{thought_line}In-flight Action {step - 1}: {in_flight}\n"
+        if in_flight is not None
+        else "Initial planning before Step 1 action.\n"
+    )
+    slack_advice = (
+        'Contention is HIGH: return {"queries":[]} unless the next exact Wikipedia title is explicitly named and nearly certain.'
+        if quota["contention"] == "high"
+        else 'Quota is shared: return {"queries":[]} unless the next exact Wikipedia title is explicitly named and nearly certain.'
+    )
+    quota_note = (
+        f"\nShared quota: {quota['remaining']}/{quota['capacity']} remaining, "
+        f"refill in {quota['refill_s']}s, {quota['other_workers']} peers, "
+        f"contention={quota['contention']}. {slack_advice}"
+    )
+    return (
+        header
+        + prefix
+        + active
+        + "Already searched or prefetched (do not repeat): "
+        + json.dumps(seen, sort_keys=True, separators=(",", ":"))
+        + quota_note
+        + f"\nFor upcoming search step {step}+, propose up to {width} distinct exact Wikipedia title (or [] to abstain)."
     )
 
 

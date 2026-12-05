@@ -109,6 +109,11 @@ class FrozenReplay:
         retry_candidates=False,
         max_generation_step=None,
         generation_provider=None,
+        speculative_duration_s=None,
+        step0_generation=False,
+        pre_gate=False,
+        requested_width=3,
+        retry_on_policy_reject=False,
     ):
         self.tapes = {t["task_id"]: t for t in tapes}
         if not self.tapes or len(self.tapes) != len(tapes):
@@ -149,11 +154,30 @@ class FrozenReplay:
         ):
             raise ValueError("Generation step budget must be a nonnegative integer")
         self.max_generation_step = max_generation_step
-        if generation_provider is not None and tool_duration_s is None:
+        if speculative_duration_s is not None and (
+            not math.isfinite(speculative_duration_s) or speculative_duration_s < 0
+        ):
+            raise ValueError("Speculative duration override must be finite and nonnegative")
+        if type(step0_generation) is not bool or type(pre_gate) is not bool:
+            raise ValueError("step0_generation and pre_gate must be boolean")
+        if type(retry_on_policy_reject) is not bool:
+            raise ValueError("retry_on_policy_reject must be boolean")
+        if type(requested_width) is not int or requested_width < 1:
+            raise ValueError("requested_width must be a positive integer")
+        if (
+            generation_provider is not None
+            and tool_duration_s is None
+            and speculative_duration_s is None
+        ):
             raise ValueError(
                 "Fresh-query generation requires explicit counterfactual Search service"
             )
         self.generation_provider = generation_provider
+        self.speculative_duration_s = speculative_duration_s
+        self.step0_generation = step0_generation
+        self.pre_gate = pre_gate
+        self.requested_width = requested_width
+        self.retry_on_policy_reject = retry_on_policy_reject
 
     def run(
         self,
@@ -172,6 +196,11 @@ class FrozenReplay:
         """
         policy = policy or NoSpeculation()
         accepts_rank = "rank" in inspect.signature(policy.admit).parameters
+        admit_width_fn = getattr(policy, "admit_width", None) if self.pre_gate else None
+        provider_accepts_context = (
+            self.generation_provider is not None
+            and "context" in inspect.signature(self.generation_provider).parameters
+        )
         observe_wait = getattr(policy, "observe_wait", None)
         speculation = forced is not None or not isinstance(policy, NoSpeculation)
         quota = FixedWindowQuota(self.capacity, self.window_s)
@@ -202,6 +231,17 @@ class FrozenReplay:
             "generation_windows_suppressed": 0,
             "candidates_deferred": 0,
             "deferred_candidates_expired": 0,
+            "draft_calls": 0,
+            "draft_cost_usd": 0.0,
+            "draft_latency_total_s": 0.0,
+            "draft_abstained": 0,
+            "draft_suppressed_by_gate": 0,
+        }
+        allowed_widths = {}
+        deferred_from_reject = {}
+        task_search_durations = {
+            tid: {s["query"]: s["tool_duration_s"] for s in t["steps"] if s["tool"] == "search"}
+            for tid, t in self.tapes.items()
         }
         wakeup = None
         now = 0.0
@@ -234,6 +274,11 @@ class FrozenReplay:
         def duration(value):
             return value if self.tool_duration_s is None else self.tool_duration_s
 
+        def candidate_duration(tid, query):
+            if self.tool_duration_s is not None:
+                return self.tool_duration_s
+            return task_search_durations[tid].get(query, self.speculative_duration_s)
+
         def active(tid, index, at=None):
             return (
                 tid not in finish
@@ -258,6 +303,8 @@ class FrozenReplay:
             if index == 0:
                 arrivals[tid] = now
                 log("task_started", task_id=tid)
+                if self.step0_generation and self.generation_provider is not None:
+                    generate(tid, -1)
             if index == len(self.tapes[tid]["steps"]):
                 finish[tid] = now
                 answers[tid] = self.tapes[tid]["answer"]
@@ -317,27 +364,51 @@ class FrozenReplay:
             return execution
 
         def generate(tid, index):
-            row = self.tapes[tid]["steps"][index]
+            if index == -1:
+                has_window = self.step0_generation and self.generation_provider is not None
+                obs_delay = 0.0
+                gate_step = 0
+            else:
+                row = self.tapes[tid]["steps"][index]
+                has_window = (
+                    bool(row["tool"] == "search" and index + 1 < len(self.tapes[tid]["steps"]))
+                    if (self.step0_generation and self.generation_provider is not None)
+                    else bool(row["window"])
+                )
+                obs_delay = (
+                    0.0
+                    if self.step0_generation
+                    else (row["window"]["observation_duration_s"] if row["window"] else 0.0)
+                )
+                gate_step = index
             allowed = self.generation_reserve is None or (
                 not queue and quota.remaining(now) > self.generation_reserve
             )
             if generation_windows is not None:
                 allowed = allowed and (tid, index + 1) in generation_windows
             if self.max_generation_step is not None:
-                allowed = allowed and index < self.max_generation_step
-            if speculation and row["window"] and not allowed:
+                allowed = allowed and gate_step < self.max_generation_step
+            if speculation and has_window and allowed and admit_width_fn is not None:
+                gate_state = observed(tid, max(0, index), {"query": "generation gate"})
+                w_allowed = admit_width_fn(gate_state, self.requested_width)
+                if w_allowed <= 0:
+                    allowed = False
+                    stats["draft_suppressed_by_gate"] += 1
+                else:
+                    allowed_widths[tid, index] = w_allowed
+            if speculation and has_window and not allowed:
                 stats["generation_windows_suppressed"] += 1
-            if speculation and row["window"] and allowed:
+            if speculation and has_window and allowed:
                 opened[tid, index] = now
                 stats["observation_runs"] += 1
                 log(
                     "generation_started",
                     task_id=tid,
                     step=index + 1,
-                    trigger=self.generation_trigger,
+                    trigger="phase_entry" if index == -1 else self.generation_trigger,
                 )
                 push(
-                    now + row["window"]["observation_duration_s"],
+                    now + obs_delay,
                     "observation_done",
                     (tid, index),
                 )
@@ -429,6 +500,7 @@ class FrozenReplay:
             )
 
         def decide(tid, index, candidate):
+            nonlocal wakeup
             eligible = not queue and quota.remaining(now) > 0
             if forced is not None:
                 admitted = eligible and (tid, index + 1, candidate["rank"]) in forced
@@ -477,6 +549,17 @@ class FrozenReplay:
             if admitted:
                 stats["post_action_launches"] += current[tid] > index
                 start(tid, candidate["query"], candidate["duration_s"], True, index)
+            elif (
+                self.retry_on_policy_reject
+                and active(tid, index)
+                and not known(tid, candidate["query"])
+                and forced is None
+            ):
+                key = (tid, index, candidate["rank"])
+                deferred_from_reject[key] = (tid, index, candidate)
+                if wakeup is None:
+                    wakeup = quota.next_refill(now)
+                    push(wakeup, "refill", None)
 
         for _ in range(min(self.max_active_agents, len(workload))):
             enter(workload.popleft(), 0)
@@ -488,6 +571,10 @@ class FrozenReplay:
                 and not any(
                     active(tid, index, at) and not known(tid, candidate["query"])
                     for tid, index, candidate in deferred.values()
+                )
+                and not any(
+                    active(tid, index, at) and not known(tid, candidate["query"])
+                    for tid, index, candidate in deferred_from_reject.values()
                 )
             ):
                 # A previously scheduled retry must not extend resource time
@@ -519,7 +606,9 @@ class FrozenReplay:
                     execution["used"] = True
                     stats["cache_hits"] += 1
                     waits.append(0.0)
-                    if self.generate_on_reuse:
+                    if self.generate_on_reuse and not (
+                        self.step0_generation and not execution["done"]
+                    ):
                         generate(tid, index)
                     if execution["done"]:
                         log("result_reused", task_id=tid, step=index + 1, query=row["query"])
@@ -546,33 +635,71 @@ class FrozenReplay:
                     speculative=data["speculative"],
                 )
                 for waiter in data["waiters"]:
-                    advance(*waiter)
+                    wtid, windex = waiter
+                    advance(wtid, windex)
+                    if self.step0_generation and self.generate_on_reuse and data["speculative"]:
+                        generate(wtid, windex)
             elif kind == "refill":
                 wakeup = None
                 log("quota_refilled")
+                if deferred_from_reject:
+                    for key, (dtid, dindex, dcand) in list(deferred_from_reject.items()):
+                        deferred_from_reject.pop(key)
+                        if active(dtid, dindex) and not known(dtid, dcand["query"]):
+                            deferred[key] = (dtid, dindex, dcand)
                 dispatch()
             elif kind == "observation_done":
                 tid, index = data
                 if active(tid, index):
                     stats["hypothetical_runs"] += 1
-                    window = self.tapes[tid]["steps"][index]["window"]
+                    window = self.tapes[tid]["steps"][index]["window"] if index >= 0 else None
                     if self.generation_provider is None:
                         elapsed = window["hypothetical_duration_s"]
                     else:
                         from .quota_speculation import parse_queries
 
-                        state = observed(tid, index, {"query": "context only"})
-                        proposal = self.generation_provider(state, index + 1)
+                        state = observed(tid, max(0, index), {"query": "context only"})
+                        w_allowed = allowed_widths.pop((tid, index), self.requested_width)
+                        if provider_accepts_context:
+                            seen_qs = sorted(
+                                {q for (t_id, q) in cache if t_id == tid}
+                                | {q for (t_id, q) in requested if t_id == tid}
+                            )
+                            step_row = self.tapes[tid]["steps"][index] if index >= 0 else None
+                            proposal = self.generation_provider(
+                                state,
+                                index + 1,
+                                context={
+                                    "task_id": tid,
+                                    "target_step": index + 2,
+                                    "width": w_allowed,
+                                    "seen": seen_qs,
+                                    "in_flight": step_row["action"] if step_row else None,
+                                    "in_flight_thought": (step_row.get("thought") or "")
+                                    if step_row
+                                    else "",
+                                    "completed_steps": completed[tid],
+                                },
+                            )
+                        else:
+                            proposal = self.generation_provider(state, index + 1)
                         elapsed = proposal["latency_s"]
                         if not math.isfinite(elapsed) or elapsed < 0:
                             raise ValueError("Invalid fresh-query generation latency")
-                        actions = parse_queries(json.dumps({"queries": proposal["queries"]}), 3)
+                        stats["draft_calls"] += 1
+                        stats["draft_cost_usd"] += float(proposal.get("cost_usd", 0.0))
+                        stats["draft_latency_total_s"] += elapsed
+                        actions = parse_queries(
+                            json.dumps({"queries": proposal["queries"]}), w_allowed
+                        )
+                        if not actions:
+                            stats["draft_abstained"] += 1
                         generated[tid, index] = [
                             {
                                 "query": action[7:-1],
                                 "rank": rank,
                                 "eligible": True,
-                                "duration_s": self.tool_duration_s,
+                                "duration_s": candidate_duration(tid, action[7:-1]),
                             }
                             for rank, action in enumerate(actions, 1)
                         ]

@@ -178,6 +178,21 @@ def audit(root):
                 marker_name="DIRECT_MARKER",
                 param_names=params,
             )
+        elif planner_mode in ("targeted", "targeted_quota"):
+            fn_name = (
+                "targeted_quota_prompt" if planner_mode == "targeted_quota" else "targeted_prompt"
+            )
+            params = (
+                ("prefix", "step", "width", "in_flight", "in_flight_thought", "seen", "quota")
+                if planner_mode == "targeted_quota"
+                else ("prefix", "step", "width", "in_flight", "in_flight_thought", "seen")
+            )
+            MARKER, prompt_builder = frozen_prompt_builder(
+                frozen_source,
+                function_name=fn_name,
+                marker_name="TARGETED_MARKER",
+                param_names=params,
+            )
         else:
             MARKER, prompt_builder = frozen_prompt_builder(frozen_source)
 
@@ -234,11 +249,11 @@ def audit(root):
                 counts[event["window_index"]] += 1
             elif kind == "speculation_planner_context":
                 context = event["quota"]
-                if event["planner"] in ("blind", "direct"):
+                if event["planner"] in ("blind", "direct", "targeted"):
                     if context is not None:
                         raise ValueError("Blind/direct planner received quota state")
                     continue
-                if event["planner"] == "direct_quota":
+                if event["planner"] in ("direct_quota", "targeted_quota"):
                     expected_keys = {
                         "remaining",
                         "capacity",
@@ -362,6 +377,25 @@ def audit(root):
                     data["seen"],
                 )
                 if planner_mode == "direct"
+                else prompt_builder(
+                    data["prefix"],
+                    node["step"],
+                    data["width"],
+                    data["in_flight"],
+                    data.get("in_flight_thought", ""),
+                    data["seen"],
+                    context,
+                )
+                if planner_mode == "targeted_quota"
+                else prompt_builder(
+                    data["prefix"],
+                    node["step"],
+                    data["width"],
+                    data["in_flight"],
+                    data.get("in_flight_thought", ""),
+                    data["seen"],
+                )
+                if planner_mode == "targeted"
                 else prompt_builder(data["prefix"], node["step"], data["width"], context)
             )
             if store.blob(attempt["input"])["prompt"] != expected:

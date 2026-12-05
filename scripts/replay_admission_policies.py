@@ -21,6 +21,7 @@ from quota_spec.policies import (
     FixedReserve,
     NoSpeculation,
     QuotaGuard,
+    SlackGuard,
     UsageForecastReserve,
 )
 from quota_spec.probability_calibration import ProbabilityCalibration
@@ -40,6 +41,7 @@ BASELINES = {
     "fixed_reserve": FixedReserve,
     "usage_reserve": UsageForecastReserve,
     "quota_guard": QuotaGuard,
+    "slack_guard": SlackGuard,
 }
 METRICS = (
     "mean_completion_s",
