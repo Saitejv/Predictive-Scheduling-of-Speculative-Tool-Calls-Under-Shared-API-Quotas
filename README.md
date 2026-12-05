@@ -17,15 +17,14 @@ proposal](CSE_585_Project_Proposal_oct_23.pdf) describes the original scope.
 
 | What to review | Code | Evidence |
 | --- | --- | --- |
-| Async execution and quota control | [HotpotQA runtime](src/quota_spec/hotpot_runtime.py), [gateway](src/quota_spec/gateway.py), [admission policies](src/quota_spec/policies.py) | [Live async pilot](docs/ASYNC_SPECULATION_VALIDATION_2026-11-13.md), [3-second HotpotQA replay](docs/evidence/poster/hotpotqa-three-second.json) |
-| Indexed QA and peers | [Indexed runner](src/quota_spec/qa.py), [arrival reserve](src/quota_spec/refill_reserve.py) | [Matched replay](docs/evidence/indexed-refill/summary.json), [fresh arrival cohort](docs/evidence/indexed-refill/arrival-confirmation.json) |
-| Retail transfer | [Trace adapter](src/quota_spec/ecommerce.py), [latency and quota sweep](src/quota_spec/ecommerce_transfer.py) | [Retail results](docs/evidence/poster/retail-transfer.json) |
+| Controlled HotpotQA admission replay | [Replay script](scripts/replay_admission_policies.py), [replay engine](src/quota_spec/frozen_replay.py) | [Paired results and settings](docs/POSTER_EVALUATION.md#controlled-hotpotqa-admission-replay) |
+| Live HotpotQA pilot | [HotpotQA runtime](src/quota_spec/hotpot_runtime.py), [admission policies](src/quota_spec/policies.py) | [Live results and settings](docs/POSTER_EVALUATION.md#live-hotpotqa) |
+| Fixed-path retail timing replay | [Replay script](scripts/replay_poster_retail.py), [replay engine](src/quota_spec/replay.py) | [Retail replay inputs and settings](docs/POSTER_EVALUATION.md#τ-bench-retail-timing-replay) |
 
 For the quickest check, run `make setup` and
 `make indexed-offline OUTPUT=results/staff-demo`. The mock workflow requires
-no model credentials. See [poster results and reproduction](docs/POSTER_EVALUATION.md)
-for the benchmark settings, the retail command, and which HotpotQA results
-require separately archived traces. [Detailed project status](docs/STATUS.md)
+no model credentials. To check the submission numbers, use the
+[released results and reproduction commands](docs/POSTER_EVALUATION.md).
 
 ## 1. Set up the code
 

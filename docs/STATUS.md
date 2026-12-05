@@ -5,8 +5,9 @@ asks whether an agent's progress helps the scheduler decide when early searches
 are worth the shared quota. It expects a larger benefit under bursty arrivals
 and slow refills.
 
-The [poster evaluation](POSTER_EVALUATION.md) includes the 3-second HotpotQA
-comparison and the retail transfer sweep.
+The [poster evaluation](POSTER_EVALUATION.md) leads with the controlled
+HotpotQA admission replay. It also covers the live HotpotQA pilot, the Jev
+follow-up, and the fixed-path retail replay.
 
 ## Arrival-aware reserve
 

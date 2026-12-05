@@ -3,12 +3,16 @@
 [Final poster PDF](poster.pdf) · [Editable poster](poster.pptx) ·
 [Machine-readable results](evidence/poster/modern-model-results.json)
 
-## Final poster
+## Submission benchmarks
 
-The poster reports a live HotpotQA pilot and a timing replay on held-out
-τ-bench Retail conversations. GPT-6 Luna supplied the required actions, and
+The poster leads with the [controlled HotpotQA admission replay](#controlled-hotpotqa-admission-replay).
+It shows three of the five tested settings for all ten policy variants.
+The live HotpotQA pilot and the timing replay on held-out τ-bench Retail
+conversations provide supporting evidence. GPT-6 Luna supplied the
+required actions for those supporting studies, and
 Gemini 3.5 Flash-Lite proposed speculative searches and read-only retail
-lookups.
+lookups. The [released results](evidence/poster/modern-model-results.json)
+contain both experiments and the recorded source commit.
 
 ### Live HotpotQA
 
@@ -17,6 +21,51 @@ of eight, with live Wikipedia Search and a shared budget of 12 searches per
 3 seconds. Luna generated new responses in each live run. The observed 35%
 difference includes variation in those generated action paths. Required calls
 that reused an exact speculative match did not take a second quota slot.
+Median Wikipedia Search time was 0.50 s. Neither the no-speculation arm
+nor the QuotaGuard arm recorded a required call waiting for quota.
+QuotaGuard reused 16 of 30 early searches and used $0.042 of provider
+inference versus $0.023 for no speculation (87% more using unrounded
+charges).
+
+The live snapshots match the submitted scheduling and transport code.
+The snapshots also contain an optional Search-delay hook. The released
+native runs used measured service time with that hook disabled.
+
+| Policy | Run date | Mean time to answer (s) | Reused / launched |
+| --- | --- | ---: | ---: |
+| No speculation | Dec. 4 | 13.12 | — |
+| Current capacity | Dec. 4 | 11.13 | 28 / 40 |
+| Fixed reserve | Dec. 4 | 12.45 | 23 / 38 |
+| Usage reserve | Dec. 4 | 10.44 | 19 / 30 |
+| QuotaGuard | Dec. 4 | 8.53 | 16 / 30 |
+| Calibrated Jev | Dec. 5 | 7.71 | 1 / 3 |
+
+The [December 5 Jev follow-up](evidence/poster/jev-followup-results.json)
+ran `jev_full` with pooled Jev 1.14, progress context, and a calibration
+fit on 20 separate development questions. It used the same 16 test
+questions, actor and draft models, worker count, quota, and draft
+settings as the December 4 runs. Both blocks passed the live context and
+quota audits. Jev made 137 successful forecasts, and total recorded
+inference cost, including forecasts, was $0.056. The runs generated
+fresh action paths on different dates, so the timing differences
+include model and provider variation.
+
+The one reused Jev search took 0.34 s. Hiding its entire service time
+would save roughly 0.02 s per question across 16 questions if the action
+paths and other timings stayed fixed. The Jev run spent 6.54 s per
+question in main-model calls, compared with 11.26 s for no speculation.
+Jev made 58 main-model calls compared with 66 for no speculation, and
+only seven questions followed the same sequence of Search and Lookup
+actions. Those differences explain why the live means cannot measure
+the benefit attributable to speculative search alone.
+
+To run this arm with the same benchmark settings, use the command below
+with `--policy jev_full --pooled-jev --context progress` and supply the
+development tape directory with `--history-dataset` and calibration with
+`--calibration`. The tape directory and calibration must match the
+development IDs in the follow-up record. Configure `JEV_MODEL=typesafe/jev-1.14`
+and `TYPESAFE_API_KEY`. The follow-up used a $0.10 forecast budget within
+the $0.26 total bound per block.
 
 To repeat the measured-Search comparison after preparing the pinned upstream
 files, set `OPENROUTER_API_KEY` in your environment. This command makes paid
@@ -57,87 +106,33 @@ key or additional charges:
 PYTHONPATH=src python scripts/replay_poster_retail.py
 ```
 
-## Archived experiments
+## Controlled HotpotQA admission replay
 
-### HotpotQA
+The [paired replay results](evidence/poster/paired-admission-results.json)
+use the current scheduler code on a separate, archived set of 80 held-out
+HotpotQA questions. They compare every policy exposed by the live runner,
+plus the calibrated forms of both Jev policies. Each setting uses the same
+five question orders across policies.
 
-The [3-second replay summary](evidence/poster/hotpotqa-three-second.json) uses
-80 held-out questions in five paired orders. The replay sets both required and
-speculative Search service to three seconds. Mean queued time runs from batch
-arrival to answer, including time waiting for a worker. The [refill study
-notes](REFILL_RESERVE_2026-11-29.md) describe the recorded-time controls,
-candidate timing, and development-only tuning. [Live pilot
-billing and reuse](ASYNC_SPECULATION_VALIDATION_2026-11-13.md) came from a
-separate single-agent experiment.
+The replay fixes the main model's actions and response times, the draft
+windows and candidates, and the tool service samples. It verifies the
+required actions, main-model timings, answers, quota limits, and draft
+windows. The saved Jev forecasts carry their recorded response latency.
+Runs fail on uncovered forecast contexts. Local controller CPU time and
+live provider contention are outside the comparison.
 
-The published table used async-study commit
-[`16e2d74`](https://github.com/Saitejv/Predictive-Scheduling-of-Speculative-Tool-Calls-Under-Shared-API-Quotas/tree/16e2d74860d78e988a122ead4ae4e8158ee58657)
-and separately archived HotpotQA trajectories and Jev forecasts. To use that
-version while keeping your checkout on `main`, set the three absolute paths
-below and run:
+In the live runtime the draft prompt includes quota and in-flight state,
+and QuotaGuard can suppress or narrow draft generation. Holding the
+draft candidates fixed isolates admission and deliberately omits this
+live feedback. The archived draft and actor outputs come from a
+different cohort than the 16 questions in the poster pilot.
 
-```bash
-COHORT=/path/to/replication-cohort
-BANK=/path/to/bank.json
-CALIBRATION=/path/to/calibration.json
-REPLAY_SOURCE=$(mktemp -d)
-git archive 16e2d74860d78e988a122ead4ae4e8158ee58657 src | tar -x -C "$REPLAY_SOURCE"
-PYTHONPATH="$REPLAY_SOURCE/src" .venv/bin/python - "$COHORT" "$BANK" "$CALIBRATION" <<'PYTHON'
-import sys
-from pathlib import Path
-from quota_spec import refill_study
-
-refill_study.REGIMES = ((4, 12, 3, 3.0), (4, 8, 5, 3.0), (8, 12, 3, 3.0))
-cohort, bank, calibration = map(Path, sys.argv[1:])
-refill_study.study(cohort, bank, calibration, Path("results/hotpotqa-three-second-repeat"))
-PYTHON
-```
-
-To evaluate the scheduler as merged on `main`, run
-`python -m quota_spec.refill_study --three-second-only` with the same archive.
-The merged predictive controller rechecks the dispatch window and prioritizes
-required calls differently, so its Jev timings differ from the poster's
-pinned run. Measured Python decision time can also vary by machine.
-
-The repository includes an indexed benchmark that runs from committed inputs
-without the capture archive. See the [indexed reproduction
-commands](../README.md#5-compare-indexed-qa-scheduling-policies).
-
-### τ-bench Retail
-
-The [retail transfer summary](evidence/poster/retail-transfer.json) compares
-five existing policies using two archived model trace sets, 57 evaluation
-conversations per set. The four-worker burst replay models tool service at
-250 ms, 2 s, and 3 s, and sweeps quotas of 4, 8, and 12 calls per 5 s. Only
-read-only lookups can be prefetched. Admission rules use no retail-trace fitting.
-Six task IDs overlap across the two model trace sets. Results average five
-paired orders per set. This replay uses simulated delays and has no provider
-billing.
-
-Download the public input logs from the pinned upstream revision and run
-the offline sweep. The checksums record the exact source files used.
+With the archived cohort, forecast bank, and calibration available:
 
 ```bash
-TRACE_DIR=data/raw/tau-bench-retail
-UPSTREAM=https://raw.githubusercontent.com/naimengye/speculative-action/dc938b9ef7474caf07fe4ad16549c1fa8c7d268c/e-commerce/tau-bench/results
-GEMINI=gemini-2.5-flash_low_no_check_0-115_0920194916.json
-NANO=gpt-5-nano_low_no_check_0-115_0917210712.json
-
-mkdir -p "$TRACE_DIR"
-curl -fL "$UPSTREAM/$GEMINI" -o "$TRACE_DIR/$GEMINI"
-curl -fL "$UPSTREAM/$NANO" -o "$TRACE_DIR/$NANO"
-(
-  cd "$TRACE_DIR"
-  shasum -a 256 -c <<EOF
-8ce472fc0f12a5d54bd7031d3f7b89878304e32c0df7fa629b7f50b9262e5cd6  $GEMINI
-5afa03354fb6003cd36e7e93dff341bbaccb4c1f2717ed1552f895fbb132e36a  $NANO
-EOF
-) && .venv/bin/python -m quota_spec.ecommerce_transfer \
-  --gemini "$TRACE_DIR/$GEMINI" --gpt-nano "$TRACE_DIR/$NANO" \
-  --output results/retail-transfer-repeat
+PYTHONPATH=src python scripts/replay_admission_policies.py \
+  results/quota-win-2026-11-15-replication-cohort \
+  --bank results/quota-win-2026-11-15-replication-forecasts/bank.json \
+  --calibration results/quota-win-2026-11-15-replication-calibration.json \
+  --output results/paired-admission-replay
 ```
-
-The command writes 450 paired-order results to `evaluation.jsonl` and the
-aggregate to `summary.json`. Source paths in the output reflect where you
-saved the input logs. The numerical results can be compared with the
-committed summary by comparing its `profiles` field.
