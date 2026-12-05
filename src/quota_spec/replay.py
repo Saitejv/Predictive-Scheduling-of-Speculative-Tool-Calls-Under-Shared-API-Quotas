@@ -18,7 +18,7 @@ from .models import (
     Task,
     nonnegative,
 )
-from .policies import NoSpeculation, Policy
+from .policies import NoSpeculation, Policy, quota_draft_width
 from .quota import FixedWindowQuota
 
 DecisionKey = tuple[str, int]
@@ -94,9 +94,11 @@ class Replay:
         *,
         forced: dict[DecisionKey, bool] | None = None,
         decide: Callable[[Observation, DecisionKey, dict], bool] | None = None,
+        pre_gate=False,
     ) -> ReplayResult:
         started = time.perf_counter()
         policy = policy or NoSpeculation()
+        record_dispatch = getattr(policy, "record_speculative_dispatch", None)
         forced = forced or {}
         quota = FixedWindowQuota(self.capacity, self.window_s)
         heap: list[tuple] = []
@@ -135,14 +137,26 @@ class Replay:
                 and completed[tid] == index - 1
             )
 
+        def schedule_draft(tid, index, step):
+            if pre_gate:
+                if isinstance(policy, NoSpeculation) or (
+                    step.candidate is None and step.candidate_delay_s == 0
+                ):
+                    return
+                width = getattr(policy, "admit_width", quota_draft_width)
+                state = observed(tid, Call.search("generation gate"))
+                if not width(state, 1):
+                    log("draft_suppressed", task_id=tid, step=index)
+                    return
+                log("draft_started", task_id=tid, step=index)
+            if step.candidate is not None:
+                push(now + step.candidate_delay_s, "candidate", (tid, index))
+
         def schedule_following(tid, index):
             if index + 1 < len(self.tasks[tid].steps):
                 next_step = self.tasks[tid].steps[index + 1]
-                if (
-                    next_step.candidate is not None
-                    and next_step.candidate_trigger == "previous_tool_start"
-                ):
-                    push(now + next_step.candidate_delay_s, "candidate", (tid, index + 1))
+                if next_step.candidate_trigger == "previous_tool_start":
+                    schedule_draft(tid, index + 1, next_step)
 
         def step_at(tid, index):
             task = self.tasks[tid]
@@ -198,6 +212,8 @@ class Replay:
         ) -> Execution:
             if quota_required and not quota.consume(now):
                 raise RuntimeError("Execution started without quota")
+            if speculative and quota_required and record_dispatch is not None:
+                record_dispatch(quota.window_index)
             ex = Execution(
                 tid, call, now + duration, speculative, started_s=now, quota_required=quota_required
             )
@@ -243,6 +259,44 @@ class Replay:
                 scheduled_refill = quota.next_refill(now)
                 push(scheduled_refill, "refill")
 
+        def observed(tid, candidate):
+            completed_executions = [ex for ex in executions if ex.done and ex.quota_required]
+            observed_duration = (
+                sum(ex.finish_s - ex.started_s for ex in completed_executions)
+                / len(completed_executions)
+                if completed_executions
+                else self.expected_duration_s
+            )
+            snapshot = Snapshot(
+                self.capacity,
+                self.window_s,
+                tuple(agents.values()),
+                tuple(
+                    KnownExecution(
+                        ex.task_id,
+                        ex.call,
+                        ex.finish_s if ex.done else max(now, ex.started_s + observed_duration),
+                    )
+                    for ex in (cache.values() if self.nonblocking_admission else executions)
+                    if not ex.cancelled and (ex.quota_required or not ex.done)
+                ),
+                tuple(
+                    QueuedCall(t, self.tasks[t].steps[i].required, ready) for t, i, ready in queue
+                ),
+                tuple(t for t in recent_required if t >= now - self.window_s),
+                pending_submissions=pending_submissions,
+                last_task_started_s=last_task_started_s,
+            )
+            return Observation(
+                now,
+                tid,
+                completed[tid],
+                candidate,
+                quota.remaining(now),
+                len(queue),
+                snapshot,
+            )
+
         for task in self.tasks.values():
             push(task.arrival_s, "enter", (task.task_id, 0))
 
@@ -272,8 +326,8 @@ class Replay:
                 )
                 log("step_entered", task_id=tid, step=index)
                 push(now + step.think_s, "required", payload)
-                if step.candidate is not None and step.candidate_trigger == "phase_entry":
-                    push(now + step.candidate_delay_s, "candidate", payload)
+                if step.candidate_trigger == "phase_entry":
+                    schedule_draft(tid, index, step)
             elif kind in ("candidate", "candidate_resume"):
                 tid, index = payload
                 step = step_at(tid, index)
@@ -289,43 +343,7 @@ class Replay:
                         blocked.add(key)
                     push(prediction_available, "candidate_resume", payload)
                     continue
-                completed_executions = [ex for ex in executions if ex.done and ex.quota_required]
-                observed_duration = (
-                    sum(ex.finish_s - ex.started_s for ex in completed_executions)
-                    / len(completed_executions)
-                    if completed_executions
-                    else self.expected_duration_s
-                )
-                snapshot = Snapshot(
-                    self.capacity,
-                    self.window_s,
-                    tuple(agents.values()),
-                    tuple(
-                        KnownExecution(
-                            ex.task_id,
-                            ex.call,
-                            ex.finish_s if ex.done else max(now, ex.started_s + observed_duration),
-                        )
-                        for ex in (cache.values() if self.nonblocking_admission else executions)
-                        if not ex.cancelled and (ex.quota_required or not ex.done)
-                    ),
-                    tuple(
-                        QueuedCall(t, self.tasks[t].steps[i].required, ready)
-                        for t, i, ready in queue
-                    ),
-                    tuple(t for t in recent_required if t >= now - self.window_s),
-                    pending_submissions=pending_submissions,
-                    last_task_started_s=last_task_started_s,
-                )
-                state = Observation(
-                    now,
-                    tid,
-                    completed[tid],
-                    step.candidate,
-                    quota.remaining(now),
-                    len(queue),
-                    snapshot,
-                )
+                state = observed(tid, step.candidate)
                 # Do not issue duplicate work for a call already ready or in flight.
                 eligible = (
                     active

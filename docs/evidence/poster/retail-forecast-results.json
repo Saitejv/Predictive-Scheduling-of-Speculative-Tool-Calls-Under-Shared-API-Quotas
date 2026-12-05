@@ -1,0 +1,348 @@
+{
+  "development_source": "tmp/speculative-action-upstream/e-commerce/tau-bench/results/gemini-2.5-flash_low_no_check_0-115_0920194916.json",
+  "development_tasks": 44,
+  "evaluation_tasks": 15,
+  "context": "progress",
+  "forecast_contexts": 277,
+  "calibration_sha256": "c436b7d0d0ffac570c263bce5961bb5b0054c1c724b37efe256a071ae5dd295a",
+  "jev_collection_cost_usd": 0.00649467,
+  "profiles": {
+    "0.25s_4": {
+      "history_full": {
+        "mean_completion_s": 34.70348751650021,
+        "p95_completion_s": 48.82291347498831,
+        "mean_required_wait_s": 0.2055121498313383,
+        "used_speculations": 2.4,
+        "unused_speculative_calls": 0
+      },
+      "jev_full": {
+        "mean_completion_s": 34.6016409448069,
+        "p95_completion_s": 48.82632349158812,
+        "mean_required_wait_s": 0.2065871736927048,
+        "used_speculations": 8.6,
+        "unused_speculative_calls": 0.6
+      },
+      "jev_own": {
+        "mean_completion_s": 34.63732056088691,
+        "p95_completion_s": 50.377921666987824,
+        "mean_required_wait_s": 0.22857801734270733,
+        "used_speculations": 14.2,
+        "unused_speculative_calls": 1.4
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 34.667953508713595,
+        "p95_completion_s": 48.77291347498831,
+        "mean_required_wait_s": 0.20642802805182742,
+        "used_speculations": 4.4,
+        "unused_speculative_calls": 0
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 34.6837576780878,
+        "p95_completion_s": 49.13005759139196,
+        "mean_required_wait_s": 0.2217207077746769,
+        "used_speculations": 9,
+        "unused_speculative_calls": 0.8
+      }
+    },
+    "0.25s_8": {
+      "history_full": {
+        "mean_completion_s": 33.13244403476955,
+        "p95_completion_s": 46.770298090803365,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 27.4,
+        "unused_speculative_calls": 2.2
+      },
+      "jev_full": {
+        "mean_completion_s": 33.164037433035496,
+        "p95_completion_s": 46.660719249004615,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22.2,
+        "unused_speculative_calls": 1.8
+      },
+      "jev_own": {
+        "mean_completion_s": 33.164037433035496,
+        "p95_completion_s": 46.660719249004615,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22.2,
+        "unused_speculative_calls": 1.8
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 33.20299619247636,
+        "p95_completion_s": 46.61071924900462,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 19.8,
+        "unused_speculative_calls": 1.4
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 33.17299619247637,
+        "p95_completion_s": 46.510719249004616,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 21.6,
+        "unused_speculative_calls": 1.6
+      }
+    },
+    "0.25s_12": {
+      "history_full": {
+        "mean_completion_s": 32.99995165254259,
+        "p95_completion_s": 46.339455774400875,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 37.4,
+        "unused_speculative_calls": 3
+      },
+      "jev_full": {
+        "mean_completion_s": 33.164037433035496,
+        "p95_completion_s": 46.660719249004615,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22.2,
+        "unused_speculative_calls": 1.8
+      },
+      "jev_own": {
+        "mean_completion_s": 33.164037433035496,
+        "p95_completion_s": 46.660719249004615,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22.2,
+        "unused_speculative_calls": 1.8
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 33.1663295258097,
+        "p95_completion_s": 46.510719249004616,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22,
+        "unused_speculative_calls": 1.6
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 33.1663295258097,
+        "p95_completion_s": 46.510719249004616,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22,
+        "unused_speculative_calls": 1.6
+      }
+    },
+    "2s_4": {
+      "history_full": {
+        "mean_completion_s": 42.356567025422436,
+        "p95_completion_s": 59.763084432825984,
+        "mean_required_wait_s": 0.00035947670682085235,
+        "used_speculations": 16.6,
+        "unused_speculative_calls": 0.6
+      },
+      "jev_full": {
+        "mean_completion_s": 41.955358122152774,
+        "p95_completion_s": 59.28855940942408,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 21.8,
+        "unused_speculative_calls": 1.6
+      },
+      "jev_own": {
+        "mean_completion_s": 41.935697931605375,
+        "p95_completion_s": 59.30043709343036,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22.2,
+        "unused_speculative_calls": 1.6
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 42.48625534658208,
+        "p95_completion_s": 60.5544693268186,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 15.4,
+        "unused_speculative_calls": 1.6
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 42.1462340354473,
+        "p95_completion_s": 59.98263262641311,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 19.2,
+        "unused_speculative_calls": 2.2
+      }
+    },
+    "2s_8": {
+      "history_full": {
+        "mean_completion_s": 40.78420299956609,
+        "p95_completion_s": 57.688081209814314,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 38.8,
+        "unused_speculative_calls": 3.2
+      },
+      "jev_full": {
+        "mean_completion_s": 41.854193186672944,
+        "p95_completion_s": 59.25568806043253,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23.2,
+        "unused_speculative_calls": 2
+      },
+      "jev_own": {
+        "mean_completion_s": 41.854193186672944,
+        "p95_completion_s": 59.25568806043253,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23.2,
+        "unused_speculative_calls": 2
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 41.84455902723499,
+        "p95_completion_s": 59.43323232683206,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23,
+        "unused_speculative_calls": 2.8
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 41.84455902723499,
+        "p95_completion_s": 59.43323232683206,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23,
+        "unused_speculative_calls": 2.8
+      }
+    },
+    "2s_12": {
+      "history_full": {
+        "mean_completion_s": 40.78420299956609,
+        "p95_completion_s": 57.688081209814314,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 38.8,
+        "unused_speculative_calls": 3.2
+      },
+      "jev_full": {
+        "mean_completion_s": 41.854193186672944,
+        "p95_completion_s": 59.25568806043253,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23.2,
+        "unused_speculative_calls": 2
+      },
+      "jev_own": {
+        "mean_completion_s": 41.854193186672944,
+        "p95_completion_s": 59.25568806043253,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23.2,
+        "unused_speculative_calls": 2
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 41.84455902723499,
+        "p95_completion_s": 59.43323232683206,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23,
+        "unused_speculative_calls": 2.8
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 41.84455902723499,
+        "p95_completion_s": 59.43323232683206,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 23,
+        "unused_speculative_calls": 2.8
+      }
+    },
+    "3s_4": {
+      "history_full": {
+        "mean_completion_s": 47.20033682818279,
+        "p95_completion_s": 69.88263038263293,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 26.2,
+        "unused_speculative_calls": 2
+      },
+      "jev_full": {
+        "mean_completion_s": 47.20346242672678,
+        "p95_completion_s": 68.56432597602478,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 26.4,
+        "unused_speculative_calls": 2.6
+      },
+      "jev_own": {
+        "mean_completion_s": 47.21727074786003,
+        "p95_completion_s": 68.56432597602478,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 26.6,
+        "unused_speculative_calls": 2.6
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 47.550428442223215,
+        "p95_completion_s": 69.17829984284423,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 22.6,
+        "unused_speculative_calls": 2.8
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 47.41209582114353,
+        "p95_completion_s": 69.03880353483343,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 24.6,
+        "unused_speculative_calls": 3
+      }
+    },
+    "3s_8": {
+      "history_full": {
+        "mean_completion_s": 46.35622629395309,
+        "p95_completion_s": 67.36772146821967,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 38.4,
+        "unused_speculative_calls": 3.2
+      },
+      "jev_full": {
+        "mean_completion_s": 47.12827449784706,
+        "p95_completion_s": 68.36775679243004,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 27.4,
+        "unused_speculative_calls": 2.6
+      },
+      "jev_own": {
+        "mean_completion_s": 47.12827449784706,
+        "p95_completion_s": 68.36775679243004,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 27.4,
+        "unused_speculative_calls": 2.6
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 47.3175154456494,
+        "p95_completion_s": 69.05723796804251,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 25.6,
+        "unused_speculative_calls": 3
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 47.3175154456494,
+        "p95_completion_s": 69.05723796804251,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 25.6,
+        "unused_speculative_calls": 3
+      }
+    },
+    "3s_12": {
+      "history_full": {
+        "mean_completion_s": 46.35622629395309,
+        "p95_completion_s": 67.36772146821967,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 38.4,
+        "unused_speculative_calls": 3.2
+      },
+      "jev_full": {
+        "mean_completion_s": 47.12827449784706,
+        "p95_completion_s": 68.36775679243004,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 27.4,
+        "unused_speculative_calls": 2.6
+      },
+      "jev_own": {
+        "mean_completion_s": 47.12827449784706,
+        "p95_completion_s": 68.36775679243004,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 27.4,
+        "unused_speculative_calls": 2.6
+      },
+      "calibrated_jev_full": {
+        "mean_completion_s": 47.3175154456494,
+        "p95_completion_s": 69.05723796804251,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 25.6,
+        "unused_speculative_calls": 3
+      },
+      "calibrated_jev_own": {
+        "mean_completion_s": 47.3175154456494,
+        "p95_completion_s": 69.05723796804251,
+        "mean_required_wait_s": 0.0,
+        "used_speculations": 25.6,
+        "unused_speculative_calls": 3
+      }
+    }
+  },
+  "models": [
+    "typesafe/jev-1.14"
+  ],
+  "description": "Retail History Forecast plus raw and calibrated Jev on the same 15 evaluation conversations. Calibration and timing priors used 44 separate development conversations. Replays charge phase-entry forecast latency."
+}

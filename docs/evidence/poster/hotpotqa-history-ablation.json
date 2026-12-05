@@ -1,0 +1,134 @@
+{
+  "description": "Matched two-guess history ablation. Both prompts used the same question and current search. The full-history prompt also included earlier completed thoughts, actions and observations.",
+  "collection": {
+    "model": "google/gemini-2.5-flash-lite",
+    "windows": 78,
+    "requests": 96,
+    "charged_usd": 0.0025456000000000016,
+    "max_usd": 0.5
+  },
+  "shared_windows": 78,
+  "identical_prompt_windows": 60,
+  "different_candidate_lists": 9,
+  "next_search_matches": {
+    "question_only_w2": 39,
+    "full_history_w2": 39
+  },
+  "paired_differences": [
+    {
+      "setting": "native_8_workers",
+      "mean_completion_s": {
+        "no_speculation": 7.750459,
+        "question_only_w2_current_capacity": 8.191109,
+        "question_only_w2_fixed_reserve": 7.941648,
+        "question_only_w2_usage_reserve": 7.62921,
+        "question_only_w2_quota_guard": 7.540824,
+        "question_only_w2_slack_guard": 7.495657,
+        "full_history_w2_current_capacity": 8.17202,
+        "full_history_w2_fixed_reserve": 7.912848,
+        "full_history_w2_usage_reserve": 7.60496,
+        "full_history_w2_quota_guard": 7.518855,
+        "full_history_w2_slack_guard": 7.491724
+      },
+      "full_history_minus_question_only_mean_s": {
+        "current_capacity": -0.019089,
+        "fixed_reserve": -0.0288,
+        "usage_reserve": -0.024249,
+        "quota_guard": -0.021969,
+        "slack_guard": -0.003933
+      }
+    },
+    {
+      "setting": "native_4_workers",
+      "mean_completion_s": {
+        "no_speculation": 7.750459,
+        "question_only_w2_current_capacity": 7.230478,
+        "question_only_w2_fixed_reserve": 7.232342,
+        "question_only_w2_usage_reserve": 7.232132,
+        "question_only_w2_quota_guard": 7.240448,
+        "question_only_w2_slack_guard": 7.273155,
+        "full_history_w2_current_capacity": 7.211479,
+        "full_history_w2_fixed_reserve": 7.213343,
+        "full_history_w2_usage_reserve": 7.213133,
+        "full_history_w2_quota_guard": 7.22145,
+        "full_history_w2_slack_guard": 7.252735
+      },
+      "full_history_minus_question_only_mean_s": {
+        "current_capacity": -0.018998,
+        "fixed_reserve": -0.018998,
+        "usage_reserve": -0.018998,
+        "quota_guard": -0.018998,
+        "slack_guard": -0.020421
+      }
+    },
+    {
+      "setting": "tight_4_workers",
+      "mean_completion_s": {
+        "no_speculation": 7.83876,
+        "question_only_w2_current_capacity": 10.310835,
+        "question_only_w2_fixed_reserve": 9.244012,
+        "question_only_w2_usage_reserve": 8.086119,
+        "question_only_w2_quota_guard": 7.943938,
+        "question_only_w2_slack_guard": 7.906412,
+        "full_history_w2_current_capacity": 10.305215,
+        "full_history_w2_fixed_reserve": 9.208656,
+        "full_history_w2_usage_reserve": 8.086119,
+        "full_history_w2_quota_guard": 7.942238,
+        "full_history_w2_slack_guard": 7.906412
+      },
+      "full_history_minus_question_only_mean_s": {
+        "current_capacity": -0.00562,
+        "fixed_reserve": -0.035356,
+        "usage_reserve": 0.0,
+        "quota_guard": -0.001699,
+        "slack_guard": 0.0
+      }
+    },
+    {
+      "setting": "slow_4_workers",
+      "mean_completion_s": {
+        "no_speculation": 14.761392,
+        "question_only_w2_current_capacity": 12.491411,
+        "question_only_w2_fixed_reserve": 12.501457,
+        "question_only_w2_usage_reserve": 12.63212,
+        "question_only_w2_quota_guard": 12.734012,
+        "question_only_w2_slack_guard": 13.153662,
+        "full_history_w2_current_capacity": 12.392355,
+        "full_history_w2_fixed_reserve": 12.42872,
+        "full_history_w2_usage_reserve": 12.534607,
+        "full_history_w2_quota_guard": 12.650445,
+        "full_history_w2_slack_guard": 13.086079
+      },
+      "full_history_minus_question_only_mean_s": {
+        "current_capacity": -0.099056,
+        "fixed_reserve": -0.072737,
+        "usage_reserve": -0.097513,
+        "quota_guard": -0.083567,
+        "slack_guard": -0.067582
+      }
+    },
+    {
+      "setting": "slow_8_workers",
+      "mean_completion_s": {
+        "no_speculation": 14.761392,
+        "question_only_w2_current_capacity": 12.529175,
+        "question_only_w2_fixed_reserve": 12.567393,
+        "question_only_w2_usage_reserve": 12.617306,
+        "question_only_w2_quota_guard": 12.790413,
+        "question_only_w2_slack_guard": 13.076654,
+        "full_history_w2_current_capacity": 12.42873,
+        "full_history_w2_fixed_reserve": 12.458892,
+        "full_history_w2_usage_reserve": 12.515738,
+        "full_history_w2_quota_guard": 12.706589,
+        "full_history_w2_slack_guard": 12.974543
+      },
+      "full_history_minus_question_only_mean_s": {
+        "current_capacity": -0.100444,
+        "fixed_reserve": -0.108501,
+        "usage_reserve": -0.101569,
+        "quota_guard": -0.083824,
+        "slack_guard": -0.102111
+      }
+    }
+  ]
+}

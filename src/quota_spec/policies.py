@@ -3,10 +3,26 @@
 from typing import Protocol
 
 from .models import Observation
+from .quota import FixedWindowQuota
 
 
 class Policy(Protocol):
     def admit(self, state: Observation) -> bool: ...
+
+
+def quota_draft_width(state, requested_width, *, reserve=0, eta_s=0.6):
+    """Check quota headroom before paying for a candidate-independent draft."""
+    if requested_width < 1 or state.queued_required:
+        return 0
+    available = state.quota_remaining - reserve
+    if available > 0:
+        return min(requested_width, available)
+    snap = state.snapshot
+    if snap is not None and snap.capacity > reserve:
+        refill = FixedWindowQuota(snap.capacity, snap.window_s).next_refill(state.now_s)
+        if refill - state.now_s <= eta_s + 0.25:
+            return 1
+    return 0
 
 
 class NoSpeculation:
@@ -22,6 +38,9 @@ class FixedReserve:
 
     def admit(self, state: Observation) -> bool:
         return state.queued_required == 0 and state.quota_remaining > self.reserve
+
+    def admit_width(self, state, requested_width, *, eta_s=0.6):
+        return quota_draft_width(state, requested_width, reserve=self.reserve, eta_s=eta_s)
 
 
 class CurrentCapacity(FixedReserve):
@@ -40,13 +59,9 @@ class UsageForecastReserve:
         self.minimum = minimum
         self.last_decision = {}
 
-    def admit(self, state):
+    def _reserve(self, state):
         import math
 
-        from .quota import FixedWindowQuota
-
-        if state.snapshot is None:
-            return False
         window = state.snapshot.window_s
         history = state.snapshot.recent_required_s
         lookback = min(window, max(state.now_s, 1e-9))
@@ -54,7 +69,17 @@ class UsageForecastReserve:
         remaining_s = (
             FixedWindowQuota(state.snapshot.capacity, window).next_refill(state.now_s) - state.now_s
         )
-        reserve = max(self.minimum, math.ceil(rate * remaining_s))
+        return max(self.minimum, math.ceil(rate * remaining_s))
+
+    def admit_width(self, state, requested_width, *, eta_s=0.6):
+        if state.snapshot is None:
+            return 0
+        return quota_draft_width(state, requested_width, reserve=self._reserve(state), eta_s=eta_s)
+
+    def admit(self, state):
+        if state.snapshot is None:
+            return False
+        reserve = self._reserve(state)
         self.last_decision = {"forecast_reserve": reserve}
         return state.queued_required == 0 and state.quota_remaining > reserve
 
@@ -205,7 +230,10 @@ class SlackGuard:
 
         quota = FixedWindowQuota(capacity, window_s)
         quota._advance(now_s)
-        widx = quota.window_index
+        self._advance_window(quota.window_index)
+        return quota
+
+    def _advance_window(self, widx: int) -> None:
         if self.last_window is None:
             self.last_window = widx
         elif widx > self.last_window:
@@ -221,7 +249,11 @@ class SlackGuard:
             self.last_window = widx
             self.saw_saturation = False
             self.spec_in_window = 0
-        return quota
+
+    def record_speculative_dispatch(self, window_index: int) -> None:
+        """Count a speculative search after it spends quota."""
+        self._advance_window(window_index)
+        self.spec_in_window += 1
 
     def _evaluate(self, state: Observation, *, rank: int = 1) -> tuple[bool, dict]:
         import math
@@ -305,6 +337,4 @@ class SlackGuard:
     def admit(self, state: Observation, *, rank: int = 1) -> bool:
         ok, detail = self._evaluate(state, rank=rank)
         self.last_decision = detail
-        if ok:
-            self.spec_in_window += 1
         return ok

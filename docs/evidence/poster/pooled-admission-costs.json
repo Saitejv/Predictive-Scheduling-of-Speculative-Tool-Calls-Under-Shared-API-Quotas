@@ -1,0 +1,198 @@
+{
+  "description": "Admission-policy time and modeled inference bill against one 127-task no-speculation baseline.",
+  "aggregation": "Average settings and seed orders within each workload. Average both draft methods for the 32-question workload. Weight times by task counts; sum one full workload model bill per workload.",
+  "billing": "Main model from provider receipts. On 80 questions, charge each started saved observation and hypothetical stage. Retail uses the recorded actor and draft bills for the same 15 selected conversations. The 32-question study charges admitted or rejected draft generations when they run. Jev bills recorded forecasts each time the scheduler requests them. One-time training, calibration and collection overhead are excluded.",
+  "baseline_by_workload_usd": {
+    "hotpotqa_admission": 0.19288327,
+    "tau_bench_retail": 0.12327175,
+    "hotpotqa_drafting": 0.042501425
+  },
+  "groups": {
+    "127": {
+      "task_counts": {
+        "hotpotqa_admission": 80,
+        "tau_bench_retail": 15,
+        "hotpotqa_drafting": 32
+      },
+      "no_speculation_model_cost_usd": 0.358656445,
+      "policies": {
+        "no_speculation": {
+          "mean_time_s": 14.103126023834164,
+          "time_change_pct": 0.0,
+          "model_cost_usd": 0.358656445,
+          "cost_change_pct": 0.0,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0.0
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0
+          }
+        },
+        "current_capacity": {
+          "mean_time_s": 14.760813757287693,
+          "time_change_pct": 4.663418112708073,
+          "model_cost_usd": 0.6973588226,
+          "cost_change_pct": 94.43643975225373,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.1271418376,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0
+          }
+        },
+        "fixed_reserve": {
+          "mean_time_s": 13.919924770142485,
+          "time_change_pct": -1.2990116757240266,
+          "model_cost_usd": 0.6970465414,
+          "cost_change_pct": 94.3493700217767,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.1268295564,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0
+          }
+        },
+        "usage_reserve": {
+          "mean_time_s": 13.22588943186058,
+          "time_change_pct": -6.220157080714317,
+          "model_cost_usd": 0.697544173,
+          "cost_change_pct": 94.48811884587771,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.127327188,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0
+          }
+        },
+        "quota_guard": {
+          "mean_time_s": 13.192001714787471,
+          "time_change_pct": -6.460442227538065,
+          "model_cost_usd": 0.6968434269999999,
+          "cost_change_pct": 94.29273799889471,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.12740332199999999,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.0032623199999999995
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0
+          }
+        },
+        "slack_guard": {
+          "mean_time_s": 13.258227631297993,
+          "time_change_pct": -5.990858984797409,
+          "model_cost_usd": 0.6969646166,
+          "cost_change_pct": 94.32652788380813,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.1274417996,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.003345031999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0
+          }
+        },
+        "history_full": {
+          "mean_time_s": 13.405335452836006,
+          "time_change_pct": -4.947772357836822,
+          "model_cost_usd": 0.6976449942,
+          "cost_change_pct": 94.51622964700942,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.1274280092,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0,
+            "tau_bench_retail": 0,
+            "hotpotqa_drafting": 0
+          }
+        },
+        "jev_full": {
+          "mean_time_s": 13.45380707416546,
+          "time_change_pct": -4.60407819210692,
+          "model_cost_usd": 0.7552147901466703,
+          "cost_change_pct": 110.5677454497354,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.12757051,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.040434565920003135,
+            "tau_bench_retail": 0.004399244266666617,
+            "hotpotqa_drafting": 0.012593484960000493
+          }
+        },
+        "jev_own": {
+          "mean_time_s": 14.368327395298651,
+          "time_change_pct": 1.88044388893851,
+          "model_cost_usd": 0.7534075553066701,
+          "cost_change_pct": 110.06385520457331,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.1266647976,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.04050455472000294,
+            "tau_bench_retail": 0.00437518666666662,
+            "hotpotqa_drafting": 0.011646031320000574
+          }
+        },
+        "calibrated_jev_full": {
+          "mean_time_s": 13.538811690059774,
+          "time_change_pct": -4.00134220470486,
+          "model_cost_usd": 0.7575981001066708,
+          "cost_change_pct": 111.23225601220432,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.1279248428,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.041363607600003564,
+            "tau_bench_retail": 0.00443326426666663,
+            "hotpotqa_drafting": 0.013659400440000673
+          }
+        },
+        "calibrated_jev_own": {
+          "mean_time_s": 13.679240593365922,
+          "time_change_pct": -3.0056132927684276,
+          "model_cost_usd": 0.7567564988666694,
+          "cost_change_pct": 110.99760213891301,
+          "draft_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.1278000956,
+            "tau_bench_retail": 0.20752134,
+            "hotpotqa_drafting": 0.004039199999999999
+          },
+          "forecast_cost_by_workload_usd": {
+            "hotpotqa_admission": 0.041187246240002,
+            "tau_bench_retail": 0.004415811866666728,
+            "hotpotqa_drafting": 0.013136360160000691
+          }
+        }
+      }
+    }
+  }
+}

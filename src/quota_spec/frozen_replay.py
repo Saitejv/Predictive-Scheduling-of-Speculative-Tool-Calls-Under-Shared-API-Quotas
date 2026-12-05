@@ -11,12 +11,12 @@ import inspect
 import json
 import math
 import random
-from collections import deque
+from collections import defaultdict, deque
 from pathlib import Path
 
 from .artifacts import write_json
 from .models import AgentState, Call, KnownExecution, Observation, QueuedCall, Snapshot
-from .policies import CurrentCapacity, FixedReserve, NoSpeculation
+from .policies import CurrentCapacity, FixedReserve, NoSpeculation, quota_draft_width
 from .quota import FixedWindowQuota
 from .replay import percentile
 
@@ -191,17 +191,20 @@ class FrozenReplay:
         """Schedule recorded dependencies; optional offline controls never enter policies.
 
         forced: set of (task_id, one-based source step, rank) admitted when eligible.
-        generation_windows: optional set of (task_id, one-based source step).
-        These are privileged oracle-analysis inputs, not observed model context.
+        generation_windows: optional set of (task_id, one-based source step), with
+        zero for phase-entry drafting. Neither control is exposed to the policy.
         """
         policy = policy or NoSpeculation()
         accepts_rank = "rank" in inspect.signature(policy.admit).parameters
-        admit_width_fn = getattr(policy, "admit_width", None) if self.pre_gate else None
+        admit_width_fn = (
+            getattr(policy, "admit_width", quota_draft_width) if self.pre_gate else None
+        )
         provider_accepts_context = (
             self.generation_provider is not None
             and "context" in inspect.signature(self.generation_provider).parameters
         )
         observe_wait = getattr(policy, "observe_wait", None)
+        record_dispatch = getattr(policy, "record_speculative_dispatch", None)
         speculation = forced is not None or not isinstance(policy, NoSpeculation)
         quota = FixedWindowQuota(self.capacity, self.window_s)
         heap, serial, events = [], 0, []
@@ -239,10 +242,13 @@ class FrozenReplay:
         }
         allowed_widths = {}
         deferred_from_reject = {}
-        task_search_durations = {
-            tid: {s["query"]: s["tool_duration_s"] for s in t["steps"] if s["tool"] == "search"}
-            for tid, t in self.tapes.items()
-        }
+        task_search_durations = defaultdict(list)
+        for tid, tape in self.tapes.items():
+            for index, step in enumerate(tape["steps"]):
+                if step["tool"] == "search":
+                    task_search_durations[tid, step["query"]].append(
+                        (index, step["tool_duration_s"])
+                    )
         wakeup = None
         now = 0.0
         arrivals, released, drained, opened = {}, set(), set(), {}
@@ -274,10 +280,17 @@ class FrozenReplay:
         def duration(value):
             return value if self.tool_duration_s is None else self.tool_duration_s
 
-        def candidate_duration(tid, query):
+        def candidate_duration(tid, source_index, query):
             if self.tool_duration_s is not None:
                 return self.tool_duration_s
-            return task_search_durations[tid].get(query, self.speculative_duration_s)
+            return next(
+                (
+                    seconds
+                    for index, seconds in task_search_durations.get((tid, query), ())
+                    if index > source_index
+                ),
+                self.speculative_duration_s,
+            )
 
         def active(tid, index, at=None):
             return (
@@ -339,6 +352,8 @@ class FrozenReplay:
         def start(tid, query, seconds, speculative, index):
             if not quota.consume(now):
                 raise RuntimeError("Search dispatch without quota")
+            if speculative and record_dispatch is not None:
+                record_dispatch(quota.window_index)
             execution = {
                 "task_id": tid,
                 "query": query,
@@ -359,6 +374,7 @@ class FrozenReplay:
                 task_id=tid,
                 query=query,
                 speculative=speculative,
+                step=index + 1,
                 quota_remaining=quota.remaining(now),
             )
             return execution
@@ -655,6 +671,7 @@ class FrozenReplay:
                     window = self.tapes[tid]["steps"][index]["window"] if index >= 0 else None
                     if self.generation_provider is None:
                         elapsed = window["hypothetical_duration_s"]
+                        log("hypothetical_started", task_id=tid, step=index + 1)
                     else:
                         from .quota_speculation import parse_queries
 
@@ -699,7 +716,7 @@ class FrozenReplay:
                                 "query": action[7:-1],
                                 "rank": rank,
                                 "eligible": True,
-                                "duration_s": candidate_duration(tid, action[7:-1]),
+                                "duration_s": candidate_duration(tid, index, action[7:-1]),
                             }
                             for rank, action in enumerate(actions, 1)
                         ]

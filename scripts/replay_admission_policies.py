@@ -79,7 +79,7 @@ def verify_fixed_work(run, tapes):
     return drafts
 
 
-def study(dataset, bank_path, calibration_path, output):
+def study(dataset, bank_path, calibration_path, output, *, pre_gate_all=False):
     tapes = load_dataset(dataset)["tapes"]
     dev, evaluation = tapes[:20], tapes[20:]
     history = TapeHistory(dev)
@@ -134,15 +134,16 @@ def study(dataset, bank_path, calibration_path, output):
                         suppress_known_calls=True,
                         generate_on_reuse=True,
                         revalidate_reset=True,
+                        pre_gate=pre_gate_all,
                         **scheduling_options("overlap"),
                     ).run(policy)
                     validate(replay, ordered, capacity, window, workers)
                     drafts = verify_fixed_work(replay, ordered)
                     if policy_name == "no_speculation":
                         assert not drafts
-                    elif reference_drafts is None:
+                    elif not pre_gate_all and reference_drafts is None:
                         reference_drafts = drafts
-                    else:
+                    elif not pre_gate_all:
                         assert drafts == reference_drafts
                     metrics = replay["metrics"]
                     row = {k: metrics[k] for k in METRICS}
@@ -175,6 +176,7 @@ def study(dataset, bank_path, calibration_path, output):
             "jev_bank_sha256": bank["sha256"],
             "calibration_sha256": calibration.artifact["sha256"],
             "source_sha256": source_hashes(),
+            "pre_gate_all": pre_gate_all,
             "settings": summaries,
         },
     )
@@ -186,5 +188,6 @@ if __name__ == "__main__":
     parser.add_argument("--bank", type=Path, required=True)
     parser.add_argument("--calibration", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--pre-gate-all", action="store_true")
     args = parser.parse_args()
-    study(args.dataset, args.bank, args.calibration, args.output)
+    study(args.dataset, args.bank, args.calibration, args.output, pre_gate_all=args.pre_gate_all)

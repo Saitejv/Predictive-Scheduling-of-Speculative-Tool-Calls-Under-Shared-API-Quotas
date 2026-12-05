@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "model": "typesafe/jev-1.14",
+  "context": "progress",
+  "development_ids": [
+    "tau-0",
+    "tau-10",
+    "tau-101",
+    "tau-103",
+    "tau-105",
+    "tau-107",
+    "tau-109",
+    "tau-111",
+    "tau-113",
+    "tau-12",
+    "tau-17",
+    "tau-19",
+    "tau-2",
+    "tau-23",
+    "tau-25",
+    "tau-29",
+    "tau-31",
+    "tau-35",
+    "tau-37",
+    "tau-4",
+    "tau-41",
+    "tau-43",
+    "tau-47",
+    "tau-49",
+    "tau-53",
+    "tau-55",
+    "tau-59",
+    "tau-6",
+    "tau-61",
+    "tau-63",
+    "tau-65",
+    "tau-67",
+    "tau-71",
+    "tau-73",
+    "tau-77",
+    "tau-79",
+    "tau-8",
+    "tau-83",
+    "tau-85",
+    "tau-89",
+    "tau-91",
+    "tau-95",
+    "tau-97",
+    "tau-99"
+  ],
+  "maps": {
+    "next": [
+      {
+        "upper": 0.3,
+        "probability": 0.375,
+        "weight": 8
+      },
+      {
+        "upper": 0.5,
+        "probability": 0.8809523809523809,
+        "weight": 294
+      },
+      {
+        "upper": 0.7,
+        "probability": 0.9765625,
+        "weight": 384
+      }
+    ],
+    "continues": [
+      {
+        "upper": 0.6,
+        "probability": 0.8569157392686805,
+        "weight": 629
+      },
+      {
+        "upper": 0.7,
+        "probability": 0.8888888888888888,
+        "weight": 9
+      }
+    ],
+    "reuse": [
+      {
+        "upper": 0.3,
+        "probability": 0.08333333333333333,
+        "weight": 12
+      },
+      {
+        "upper": 0.4,
+        "probability": 0.1111111111111111,
+        "weight": 9
+      },
+      {
+        "upper": 0.6,
+        "probability": 0.3409090909090909,
+        "weight": 44
+      },
+      {
+        "upper": 0.7,
+        "probability": 0.6666666666666666,
+        "weight": 3
+      }
+    ]
+  },
+  "development_label_counts": {
+    "next": 676,
+    "continues": 632,
+    "reuse": 58
+  },
+  "forecast_contexts": 359,
+  "collection_cost_usd": 0.00853713,
+  "sha256": "c436b7d0d0ffac570c263bce5961bb5b0054c1c724b37efe256a071ae5dd295a"
+}

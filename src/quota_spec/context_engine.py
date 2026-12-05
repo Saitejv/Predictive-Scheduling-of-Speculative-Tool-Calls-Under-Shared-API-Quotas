@@ -15,7 +15,7 @@ from .admission import AdmissionConfig, PredictiveAdmission
 from .artifacts import append_json
 from .hotpot_runtime import split_action
 from .models import AgentState, Call, KnownExecution, Observation, QueuedCall, Snapshot
-from .policies import QuotaGuard, SlackGuard, UsageForecastReserve
+from .policies import QuotaGuard, SlackGuard, UsageForecastReserve, quota_draft_width
 from .prediction import bounded_context
 from .quota import FixedWindowQuota
 
@@ -332,7 +332,10 @@ class ContextCoordinator:
                 requested_width,
                 eta_s=eta_s,
             )
-        return requested_width
+        state = self.observation(episode, "generation gate")
+        if self.usage_reserve is not None:
+            return self.usage_reserve.admit_width(state, requested_width, eta_s=eta_s)
+        return quota_draft_width(state, requested_width, reserve=self.reserve, eta_s=eta_s)
 
     async def admit_candidate(self, episode, query, valid, *, rank=1):
         if self.policy == "no_speculation":
@@ -490,6 +493,8 @@ class ContextCoordinator:
             return False
         if not self.quota.consume(now):
             return False
+        if self.slack_guard is not None:
+            self.slack_guard.record_speculative_dispatch(self.quota.window_index)
         self.reservations.add((episode, query))
         self.events.emit(
             "quota_claimed",

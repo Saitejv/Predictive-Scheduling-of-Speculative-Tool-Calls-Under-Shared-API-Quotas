@@ -207,6 +207,7 @@ def run_batches(
     timed=None,
     future_informed=False,
     submitted_together=False,
+    pre_gate=False,
 ):
     _, _, capacity, window, _, service = profile
     results = []
@@ -219,7 +220,9 @@ def run_batches(
             nonblocking_admission=nonblocking,
             submitted_together=submitted_together,
         )
-        results.append(offline_reference(replay) if future_informed else replay.run(policy))
+        results.append(
+            offline_reference(replay) if future_informed else replay.run(policy, pre_gate=pre_gate)
+        )
     for result in results:
         dispatches = Counter(
             e["window_index"] for e in result.events if e["event"] == "call_started"

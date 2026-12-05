@@ -61,6 +61,20 @@ def direct_prompt(examples, prefix, step, width, in_flight, seen):
     )
 
 
+def direct_thought_comparison_prompt(
+    examples, prefix, step, width, in_flight, seen, *, in_flight_thought=""
+):
+    prompt = direct_prompt(examples, prefix, step, width, in_flight, seen)
+    system, user = prompt.split(DIRECT_SEPARATOR, 1)
+    system += (
+        "Return no guess if the next title depends on a search result that is still unavailable.\n"
+    )
+    if in_flight is not None and in_flight_thought:
+        thought_line = f"In-flight Thought {step - 1}: {in_flight_thought}\n"
+        user = prefix + thought_line + user[len(prefix) :]
+    return system + DIRECT_SEPARATOR + user
+
+
 def direct_quota_prompt(examples, prefix, step, width, in_flight, seen, quota):
     header = DIRECT_MARKER + DIRECT_RULES + examples + DIRECT_GUIDANCE + DIRECT_SEPARATOR
     active = (

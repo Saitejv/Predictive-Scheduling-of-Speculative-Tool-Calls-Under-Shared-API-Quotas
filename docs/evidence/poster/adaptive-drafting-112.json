@@ -1,0 +1,1530 @@
+{
+  "rules": {
+    "standard": "Run the saved Direct draft throughout with up to two candidates.",
+    "first_turn_fast": "With fast search, draft only at the first turn. With slow search, use standard drafting.",
+    "comparison_fast": "With fast search, draft at the first turn and later on comparison questions. For later drafts, keep up to one title explicitly named in the question. With slow search, use standard drafting.",
+    "first_turn_under_pressure": "With fast search and at most 1.5 quota slots per worker per window, draft only at the first turn. Otherwise use standard drafting.",
+    "comparison_under_pressure": "With fast search and at most 1.5 quota slots per worker per window, use the comparison question rule. Otherwise use standard drafting."
+  },
+  "policy": "QuotaGuard",
+  "seeds": [
+    248,
+    249,
+    250,
+    251,
+    252
+  ],
+  "cohorts": {
+    "32": {
+      "coverage": {
+        "eligible_windows": 109,
+        "recorded_windows_by_bank": {
+          "direct_w2": 109
+        },
+        "shared_windows": 109,
+        "excluded_windows": []
+      },
+      "actor_cost_usd": 0.042501425,
+      "settings": {
+        "native_8_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 7.7504590076546265,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 7.507640993148835,
+              "mean_required_wait_s": 0.011506823313737351,
+              "draft_calls": 81.4,
+              "draft_cost_usd": 0.00295078,
+              "speculative_calls": 45,
+              "unused_speculative_calls": 21.2,
+              "cache_hits": 24.4,
+              "inflight_hits": 3.6
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 7.512017275662219,
+              "mean_required_wait_s": 0.005371718843294233,
+              "draft_calls": 31.2,
+              "draft_cost_usd": 0.0007610800000000001,
+              "speculative_calls": 31.8,
+              "unused_speculative_calls": 10,
+              "cache_hits": 22.6,
+              "inflight_hits": 4.8
+            },
+            "comparison_fast": {
+              "mean_completion_s": 7.457853585305384,
+              "mean_required_wait_s": 0.0037875588999833616,
+              "draft_calls": 50.6,
+              "draft_cost_usd": 0.00150024,
+              "speculative_calls": 35.4,
+              "unused_speculative_calls": 9.4,
+              "cache_hits": 27,
+              "inflight_hits": 5.2
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 7.512017275662219,
+              "mean_required_wait_s": 0.005371718843294233,
+              "draft_calls": 31.2,
+              "draft_cost_usd": 0.0007610800000000001,
+              "speculative_calls": 31.8,
+              "unused_speculative_calls": 10,
+              "cache_hits": 22.6,
+              "inflight_hits": 4.8
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 7.457853585305384,
+              "mean_required_wait_s": 0.0037875588999833616,
+              "draft_calls": 50.6,
+              "draft_cost_usd": 0.00150024,
+              "speculative_calls": 35.4,
+              "unused_speculative_calls": 9.4,
+              "cache_hits": 27,
+              "inflight_hits": 5.2
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              0.26458222384371766,
+              0.23271398440556368,
+              0.1708489934676436,
+              0.29854135137338744,
+              0.2474035194386488
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.001765040344253066,
+              0.051146220063401415,
+              -0.059584845031622535,
+              0.07568848943810735,
+              -0.047133492247212416
+            ],
+            "comparison_fast": [
+              -0.033494240905383776,
+              -0.05343507553197924,
+              -0.08702782025056877,
+              0.011766829280986713,
+              -0.08674673181030812
+            ],
+            "first_turn_under_pressure": [
+              0.001765040344253066,
+              0.051146220063401415,
+              -0.059584845031622535,
+              0.07568848943810735,
+              -0.047133492247212416
+            ],
+            "comparison_under_pressure": [
+              -0.033494240905383776,
+              -0.05343507553197924,
+              -0.08702782025056877,
+              0.011766829280986713,
+              -0.08674673181030812
+            ]
+          }
+        },
+        "native_4_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 7.7504590076546265,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 7.252036915837925,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 108.8,
+              "draft_cost_usd": 0.0038796399999999993,
+              "speculative_calls": 88.8,
+              "unused_speculative_calls": 47.8,
+              "cache_hits": 42,
+              "inflight_hits": 6
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 7.333676322868814,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 32,
+              "draft_cost_usd": 0.0007800000000000001,
+              "speculative_calls": 55.6,
+              "unused_speculative_calls": 19.4,
+              "cache_hits": 37.2,
+              "inflight_hits": 6
+            },
+            "comparison_fast": {
+              "mean_completion_s": 7.328448934325115,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 54,
+              "draft_cost_usd": 0.0016030999999999997,
+              "speculative_calls": 55.8,
+              "unused_speculative_calls": 19.4,
+              "cache_hits": 37.4,
+              "inflight_hits": 6
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 7.252036915837925,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 108.8,
+              "draft_cost_usd": 0.0038796399999999993,
+              "speculative_calls": 88.8,
+              "unused_speculative_calls": 47.8,
+              "cache_hits": 42,
+              "inflight_hits": 6
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 7.252036915837925,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 108.8,
+              "draft_cost_usd": 0.0038796399999999993,
+              "speculative_calls": 88.8,
+              "unused_speculative_calls": 47.8,
+              "cache_hits": 42,
+              "inflight_hits": 6
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              0.5083822733104171,
+              0.4886073657794441,
+              0.5083822733104171,
+              0.49906331109150415,
+              0.4876752355917233
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.1071041914055968,
+              0.06957917318732143,
+              0.08096724868710226,
+              0.08096724868710226,
+              0.06957917318732143
+            ],
+            "comparison_fast": [
+              0.08096724868710226,
+              0.06957917318732143,
+              0.08096724868710226,
+              0.08096724868710226,
+              0.06957917318732143
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "tight_4_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 7.838759842880336,
+              "mean_required_wait_s": 0.03210939462753066,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 7.899687956993239,
+              "mean_required_wait_s": 0.06726257882989806,
+              "draft_calls": 28.8,
+              "draft_cost_usd": 0.00110466,
+              "speculative_calls": 5.8,
+              "unused_speculative_calls": 3,
+              "cache_hits": 2.8,
+              "inflight_hits": 0.6
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 7.918305016849809,
+              "mean_required_wait_s": 0.07464751707094282,
+              "draft_calls": 8.8,
+              "draft_cost_usd": 0.00021562,
+              "speculative_calls": 4.8,
+              "unused_speculative_calls": 1.8,
+              "cache_hits": 3,
+              "inflight_hits": 1
+            },
+            "comparison_fast": {
+              "mean_completion_s": 7.897913171799791,
+              "mean_required_wait_s": 0.0701970302322562,
+              "draft_calls": 15,
+              "draft_cost_usd": 0.00046800000000000005,
+              "speculative_calls": 5.8,
+              "unused_speculative_calls": 2,
+              "cache_hits": 3.8,
+              "inflight_hits": 1
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 7.918305016849809,
+              "mean_required_wait_s": 0.07464751707094282,
+              "draft_calls": 8.8,
+              "draft_cost_usd": 0.00021562,
+              "speculative_calls": 4.8,
+              "unused_speculative_calls": 1.8,
+              "cache_hits": 3,
+              "inflight_hits": 1
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 7.897913171799791,
+              "mean_required_wait_s": 0.0701970302322562,
+              "draft_calls": 15,
+              "draft_cost_usd": 0.00046800000000000005,
+              "speculative_calls": 5.8,
+              "unused_speculative_calls": 2,
+              "cache_hits": 3.8,
+              "inflight_hits": 1
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              -0.07810577737291169,
+              -0.06273155603412306,
+              -0.0828540533470914,
+              -0.11393249337470479,
+              0.03298330956431528
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.0,
+              0.0,
+              0.10195922525008427,
+              0.0,
+              -0.008873925967236573
+            ],
+            "comparison_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -0.008873925967236573
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.10195922525008427,
+              0.0,
+              -0.008873925967236573
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -0.008873925967236573
+            ]
+          }
+        },
+        "slow_4_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 14.761392062593131,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 12.603062056576437,
+              "mean_required_wait_s": 0.008108185413518433,
+              "draft_calls": 104.8,
+              "draft_cost_usd": 0.0037536399999999995,
+              "speculative_calls": 77.4,
+              "unused_speculative_calls": 39.6,
+              "cache_hits": 38.6,
+              "inflight_hits": 21.2
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 12.603062056576437,
+              "mean_required_wait_s": 0.008108185413518433,
+              "draft_calls": 104.8,
+              "draft_cost_usd": 0.0037536399999999995,
+              "speculative_calls": 77.4,
+              "unused_speculative_calls": 39.6,
+              "cache_hits": 38.6,
+              "inflight_hits": 21.2
+            },
+            "comparison_fast": {
+              "mean_completion_s": 12.603062056576437,
+              "mean_required_wait_s": 0.008108185413518433,
+              "draft_calls": 104.8,
+              "draft_cost_usd": 0.0037536399999999995,
+              "speculative_calls": 77.4,
+              "unused_speculative_calls": 39.6,
+              "cache_hits": 38.6,
+              "inflight_hits": 21.2
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 12.603062056576437,
+              "mean_required_wait_s": 0.008108185413518433,
+              "draft_calls": 104.8,
+              "draft_cost_usd": 0.0037536399999999995,
+              "speculative_calls": 77.4,
+              "unused_speculative_calls": 39.6,
+              "cache_hits": 38.6,
+              "inflight_hits": 21.2
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 12.603062056576437,
+              "mean_required_wait_s": 0.008108185413518433,
+              "draft_calls": 104.8,
+              "draft_cost_usd": 0.0037536399999999995,
+              "speculative_calls": 77.4,
+              "unused_speculative_calls": 39.6,
+              "cache_hits": 38.6,
+              "inflight_hits": 21.2
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              1.9968667122484476,
+              2.2136142813101287,
+              2.2218093059977946,
+              2.1482319739366176,
+              2.2111277565904857
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "slow_8_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 14.761392062593131,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 12.512132490964905,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 106.4,
+              "draft_cost_usd": 0.0038226199999999997,
+              "speculative_calls": 81,
+              "unused_speculative_calls": 43,
+              "cache_hits": 39,
+              "inflight_hits": 20.6
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 12.512132490964905,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 106.4,
+              "draft_cost_usd": 0.0038226199999999997,
+              "speculative_calls": 81,
+              "unused_speculative_calls": 43,
+              "cache_hits": 39,
+              "inflight_hits": 20.6
+            },
+            "comparison_fast": {
+              "mean_completion_s": 12.512132490964905,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 106.4,
+              "draft_cost_usd": 0.0038226199999999997,
+              "speculative_calls": 81,
+              "unused_speculative_calls": 43,
+              "cache_hits": 39,
+              "inflight_hits": 20.6
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 12.512132490964905,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 106.4,
+              "draft_cost_usd": 0.0038226199999999997,
+              "speculative_calls": 81,
+              "unused_speculative_calls": 43,
+              "cache_hits": 39,
+              "inflight_hits": 20.6
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 12.512132490964905,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 106.4,
+              "draft_cost_usd": 0.0038226199999999997,
+              "speculative_calls": 81,
+              "unused_speculative_calls": 43,
+              "cache_hits": 39,
+              "inflight_hits": 20.6
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              2.389472920621756,
+              2.2199486731537945,
+              2.2905829765600174,
+              2.167277031277081,
+              2.1790162565284845
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    },
+    "80": {
+      "coverage": {
+        "eligible_windows": 293,
+        "recorded_windows_by_bank": {
+          "direct_w2": 218
+        },
+        "shared_windows": 218,
+        "excluded_windows": [
+          {
+            "task_id": "1069",
+            "target_step": 2
+          },
+          {
+            "task_id": "1197",
+            "target_step": 3
+          },
+          {
+            "task_id": "1201",
+            "target_step": 3
+          },
+          {
+            "task_id": "135",
+            "target_step": 4
+          },
+          {
+            "task_id": "1389",
+            "target_step": 5
+          },
+          {
+            "task_id": "210",
+            "target_step": 3
+          },
+          {
+            "task_id": "2185",
+            "target_step": 5
+          },
+          {
+            "task_id": "2188",
+            "target_step": 3
+          },
+          {
+            "task_id": "2244",
+            "target_step": 5
+          },
+          {
+            "task_id": "2263",
+            "target_step": 3
+          },
+          {
+            "task_id": "2274",
+            "target_step": 3
+          },
+          {
+            "task_id": "2299",
+            "target_step": 3
+          },
+          {
+            "task_id": "2396",
+            "target_step": 3
+          },
+          {
+            "task_id": "2400",
+            "target_step": 3
+          },
+          {
+            "task_id": "2433",
+            "target_step": 5
+          },
+          {
+            "task_id": "2499",
+            "target_step": 3
+          },
+          {
+            "task_id": "2612",
+            "target_step": 2
+          },
+          {
+            "task_id": "263",
+            "target_step": 4
+          },
+          {
+            "task_id": "2849",
+            "target_step": 4
+          },
+          {
+            "task_id": "2950",
+            "target_step": 3
+          },
+          {
+            "task_id": "2963",
+            "target_step": 2
+          },
+          {
+            "task_id": "2994",
+            "target_step": 5
+          },
+          {
+            "task_id": "3060",
+            "target_step": 2
+          },
+          {
+            "task_id": "312",
+            "target_step": 5
+          },
+          {
+            "task_id": "3140",
+            "target_step": 5
+          },
+          {
+            "task_id": "3365",
+            "target_step": 2
+          },
+          {
+            "task_id": "3554",
+            "target_step": 4
+          },
+          {
+            "task_id": "3703",
+            "target_step": 3
+          },
+          {
+            "task_id": "3808",
+            "target_step": 3
+          },
+          {
+            "task_id": "4082",
+            "target_step": 2
+          },
+          {
+            "task_id": "4132",
+            "target_step": 3
+          },
+          {
+            "task_id": "414",
+            "target_step": 5
+          },
+          {
+            "task_id": "4178",
+            "target_step": 3
+          },
+          {
+            "task_id": "4258",
+            "target_step": 3
+          },
+          {
+            "task_id": "4409",
+            "target_step": 3
+          },
+          {
+            "task_id": "4437",
+            "target_step": 3
+          },
+          {
+            "task_id": "4661",
+            "target_step": 5
+          },
+          {
+            "task_id": "4678",
+            "target_step": 4
+          },
+          {
+            "task_id": "4714",
+            "target_step": 3
+          },
+          {
+            "task_id": "4729",
+            "target_step": 3
+          },
+          {
+            "task_id": "4753",
+            "target_step": 5
+          },
+          {
+            "task_id": "4860",
+            "target_step": 5
+          },
+          {
+            "task_id": "5119",
+            "target_step": 3
+          },
+          {
+            "task_id": "5181",
+            "target_step": 4
+          },
+          {
+            "task_id": "5204",
+            "target_step": 3
+          },
+          {
+            "task_id": "5256",
+            "target_step": 5
+          },
+          {
+            "task_id": "5392",
+            "target_step": 5
+          },
+          {
+            "task_id": "5431",
+            "target_step": 5
+          },
+          {
+            "task_id": "5456",
+            "target_step": 5
+          },
+          {
+            "task_id": "5518",
+            "target_step": 3
+          },
+          {
+            "task_id": "553",
+            "target_step": 5
+          },
+          {
+            "task_id": "5571",
+            "target_step": 4
+          },
+          {
+            "task_id": "5609",
+            "target_step": 4
+          },
+          {
+            "task_id": "5617",
+            "target_step": 3
+          },
+          {
+            "task_id": "5732",
+            "target_step": 3
+          },
+          {
+            "task_id": "5875",
+            "target_step": 5
+          },
+          {
+            "task_id": "591",
+            "target_step": 5
+          },
+          {
+            "task_id": "5950",
+            "target_step": 4
+          },
+          {
+            "task_id": "6127",
+            "target_step": 5
+          },
+          {
+            "task_id": "6252",
+            "target_step": 2
+          },
+          {
+            "task_id": "6312",
+            "target_step": 5
+          },
+          {
+            "task_id": "6329",
+            "target_step": 3
+          },
+          {
+            "task_id": "633",
+            "target_step": 5
+          },
+          {
+            "task_id": "6568",
+            "target_step": 3
+          },
+          {
+            "task_id": "6607",
+            "target_step": 3
+          },
+          {
+            "task_id": "671",
+            "target_step": 4
+          },
+          {
+            "task_id": "6855",
+            "target_step": 5
+          },
+          {
+            "task_id": "7029",
+            "target_step": 5
+          },
+          {
+            "task_id": "7064",
+            "target_step": 5
+          },
+          {
+            "task_id": "7192",
+            "target_step": 5
+          },
+          {
+            "task_id": "7335",
+            "target_step": 2
+          },
+          {
+            "task_id": "755",
+            "target_step": 3
+          },
+          {
+            "task_id": "786",
+            "target_step": 3
+          },
+          {
+            "task_id": "908",
+            "target_step": 5
+          },
+          {
+            "task_id": "913",
+            "target_step": 5
+          }
+        ]
+      },
+      "actor_cost_usd": 0.19288327,
+      "settings": {
+        "native_8_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 6.916149160399509,
+              "mean_required_wait_s": 0.21500743035526415,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 6.904496856426412,
+              "mean_required_wait_s": 0.21876921526138696,
+              "draft_calls": 69.8,
+              "draft_cost_usd": 0.008245742000000002,
+              "speculative_calls": 5.4,
+              "unused_speculative_calls": 1.2,
+              "cache_hits": 5.8,
+              "inflight_hits": 3.4
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 6.904496856426412,
+              "mean_required_wait_s": 0.21876921526138696,
+              "draft_calls": 25.4,
+              "draft_cost_usd": 0.0028657419999999997,
+              "speculative_calls": 5.4,
+              "unused_speculative_calls": 1.2,
+              "cache_hits": 5.8,
+              "inflight_hits": 3.4
+            },
+            "comparison_fast": {
+              "mean_completion_s": 6.904496856426412,
+              "mean_required_wait_s": 0.21876921526138696,
+              "draft_calls": 38.2,
+              "draft_cost_usd": 0.004310968,
+              "speculative_calls": 5.4,
+              "unused_speculative_calls": 1.2,
+              "cache_hits": 5.8,
+              "inflight_hits": 3.4
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 6.904496856426412,
+              "mean_required_wait_s": 0.21876921526138696,
+              "draft_calls": 25.4,
+              "draft_cost_usd": 0.0028657419999999997,
+              "speculative_calls": 5.4,
+              "unused_speculative_calls": 1.2,
+              "cache_hits": 5.8,
+              "inflight_hits": 3.4
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 6.904496856426412,
+              "mean_required_wait_s": 0.21876921526138696,
+              "draft_calls": 38.2,
+              "draft_cost_usd": 0.004310968,
+              "speculative_calls": 5.4,
+              "unused_speculative_calls": 1.2,
+              "cache_hits": 5.8,
+              "inflight_hits": 3.4
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              -0.022231488564283808,
+              0.0,
+              0.04007321045792178,
+              -0.013703021338006494,
+              0.054122819309849746
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "native_4_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 6.163623154156085,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 5.669185728270931,
+              "mean_required_wait_s": 0.002988988960299009,
+              "draft_calls": 215.6,
+              "draft_cost_usd": 0.025443377999999996,
+              "speculative_calls": 199.8,
+              "unused_speculative_calls": 99,
+              "cache_hits": 107.6,
+              "inflight_hits": 54.8
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 5.7805149210655875,
+              "mean_required_wait_s": 0.00034731163638103424,
+              "draft_calls": 80,
+              "draft_cost_usd": 0.00888444,
+              "speculative_calls": 128.2,
+              "unused_speculative_calls": 46.6,
+              "cache_hits": 87,
+              "inflight_hits": 47.6
+            },
+            "comparison_fast": {
+              "mean_completion_s": 5.7385049267820065,
+              "mean_required_wait_s": 0.00034731163638103424,
+              "draft_calls": 116,
+              "draft_cost_usd": 0.013138130000000003,
+              "speculative_calls": 136.4,
+              "unused_speculative_calls": 48.2,
+              "cache_hits": 94,
+              "inflight_hits": 51.6
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 5.669185728270931,
+              "mean_required_wait_s": 0.002988988960299009,
+              "draft_calls": 215.6,
+              "draft_cost_usd": 0.025443377999999996,
+              "speculative_calls": 199.8,
+              "unused_speculative_calls": 99,
+              "cache_hits": 107.6,
+              "inflight_hits": 54.8
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 5.669185728270931,
+              "mean_required_wait_s": 0.002988988960299009,
+              "draft_calls": 215.6,
+              "draft_cost_usd": 0.025443377999999996,
+              "speculative_calls": 199.8,
+              "unused_speculative_calls": 99,
+              "cache_hits": 107.6,
+              "inflight_hits": 54.8
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              0.5162579630969049,
+              0.4833367068875303,
+              0.47071453611552005,
+              0.50010938751584,
+              0.5017685358099699
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.1609234364503207,
+              0.07928662452832214,
+              0.07683340793391835,
+              0.10339520308170869,
+              0.13620729197900783
+            ],
+            "comparison_fast": [
+              0.10264983275119466,
+              0.05255694745355832,
+              0.03749777406846988,
+              0.06166061034364212,
+              0.09223082793851045
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "tight_4_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 9.194567253132409,
+              "mean_required_wait_s": 0.8659840282789498,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 9.189701285527553,
+              "mean_required_wait_s": 0.867936155571172,
+              "draft_calls": 26.4,
+              "draft_cost_usd": 0.003074444,
+              "speculative_calls": 3,
+              "unused_speculative_calls": 0.4,
+              "cache_hits": 3.2,
+              "inflight_hits": 2
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 9.189701285527553,
+              "mean_required_wait_s": 0.867936155571172,
+              "draft_calls": 11.6,
+              "draft_cost_usd": 0.0012686800000000001,
+              "speculative_calls": 3,
+              "unused_speculative_calls": 0.4,
+              "cache_hits": 3.2,
+              "inflight_hits": 2
+            },
+            "comparison_fast": {
+              "mean_completion_s": 9.189701285527553,
+              "mean_required_wait_s": 0.867936155571172,
+              "draft_calls": 14.8,
+              "draft_cost_usd": 0.001636342,
+              "speculative_calls": 3,
+              "unused_speculative_calls": 0.4,
+              "cache_hits": 3.2,
+              "inflight_hits": 2
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 9.189701285527553,
+              "mean_required_wait_s": 0.867936155571172,
+              "draft_calls": 11.6,
+              "draft_cost_usd": 0.0012686800000000001,
+              "speculative_calls": 3,
+              "unused_speculative_calls": 0.4,
+              "cache_hits": 3.2,
+              "inflight_hits": 2
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 9.189701285527553,
+              "mean_required_wait_s": 0.867936155571172,
+              "draft_calls": 14.8,
+              "draft_cost_usd": 0.001636342,
+              "speculative_calls": 3,
+              "unused_speculative_calls": 0.4,
+              "cache_hits": 3.2,
+              "inflight_hits": 2
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              0.0,
+              0.028437815099460195,
+              -0.021660906250327017,
+              0.0,
+              0.017552929175144172
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "slow_4_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 14.357022870852962,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 12.788608479110007,
+              "mean_required_wait_s": 0.011199831470616378,
+              "draft_calls": 206.2,
+              "draft_cost_usd": 0.024428117999999995,
+              "speculative_calls": 174.6,
+              "unused_speculative_calls": 81,
+              "cache_hits": 100.6,
+              "inflight_hits": 64.8
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 12.788608479110007,
+              "mean_required_wait_s": 0.011199831470616378,
+              "draft_calls": 206.2,
+              "draft_cost_usd": 0.024428117999999995,
+              "speculative_calls": 174.6,
+              "unused_speculative_calls": 81,
+              "cache_hits": 100.6,
+              "inflight_hits": 64.8
+            },
+            "comparison_fast": {
+              "mean_completion_s": 12.788608479110007,
+              "mean_required_wait_s": 0.011199831470616378,
+              "draft_calls": 206.2,
+              "draft_cost_usd": 0.024428117999999995,
+              "speculative_calls": 174.6,
+              "unused_speculative_calls": 81,
+              "cache_hits": 100.6,
+              "inflight_hits": 64.8
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 12.788608479110007,
+              "mean_required_wait_s": 0.011199831470616378,
+              "draft_calls": 206.2,
+              "draft_cost_usd": 0.024428117999999995,
+              "speculative_calls": 174.6,
+              "unused_speculative_calls": 81,
+              "cache_hits": 100.6,
+              "inflight_hits": 64.8
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 12.788608479110007,
+              "mean_required_wait_s": 0.011199831470616378,
+              "draft_calls": 206.2,
+              "draft_cost_usd": 0.024428117999999995,
+              "speculative_calls": 174.6,
+              "unused_speculative_calls": 81,
+              "cache_hits": 100.6,
+              "inflight_hits": 64.8
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              1.5458303906621964,
+              1.6091749116314542,
+              1.4965286120623205,
+              1.5554078547091201,
+              1.635130189649681
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "slow_8_workers": {
+          "means": {
+            "no_speculation": {
+              "mean_completion_s": 14.357022870852962,
+              "mean_required_wait_s": 0.0,
+              "draft_calls": 0,
+              "draft_cost_usd": 0.0,
+              "speculative_calls": 0,
+              "unused_speculative_calls": 0,
+              "cache_hits": 0,
+              "inflight_hits": 0
+            },
+            "standard": {
+              "mean_completion_s": 12.447244372276982,
+              "mean_required_wait_s": 0.0008838255882229922,
+              "draft_calls": 214.4,
+              "draft_cost_usd": 0.025342789999999997,
+              "speculative_calls": 197,
+              "unused_speculative_calls": 96.6,
+              "cache_hits": 106.8,
+              "inflight_hits": 62.2
+            },
+            "first_turn_fast": {
+              "mean_completion_s": 12.447244372276982,
+              "mean_required_wait_s": 0.0008838255882229922,
+              "draft_calls": 214.4,
+              "draft_cost_usd": 0.025342789999999997,
+              "speculative_calls": 197,
+              "unused_speculative_calls": 96.6,
+              "cache_hits": 106.8,
+              "inflight_hits": 62.2
+            },
+            "comparison_fast": {
+              "mean_completion_s": 12.447244372276982,
+              "mean_required_wait_s": 0.0008838255882229922,
+              "draft_calls": 214.4,
+              "draft_cost_usd": 0.025342789999999997,
+              "speculative_calls": 197,
+              "unused_speculative_calls": 96.6,
+              "cache_hits": 106.8,
+              "inflight_hits": 62.2
+            },
+            "first_turn_under_pressure": {
+              "mean_completion_s": 12.447244372276982,
+              "mean_required_wait_s": 0.0008838255882229922,
+              "draft_calls": 214.4,
+              "draft_cost_usd": 0.025342789999999997,
+              "speculative_calls": 197,
+              "unused_speculative_calls": 96.6,
+              "cache_hits": 106.8,
+              "inflight_hits": 62.2
+            },
+            "comparison_under_pressure": {
+              "mean_completion_s": 12.447244372276982,
+              "mean_required_wait_s": 0.0008838255882229922,
+              "draft_calls": 214.4,
+              "draft_cost_usd": 0.025342789999999997,
+              "speculative_calls": 197,
+              "unused_speculative_calls": 96.6,
+              "cache_hits": 106.8,
+              "inflight_hits": 62.2
+            }
+          },
+          "paired_time_delta_vs_standard_s": {
+            "no_speculation": [
+              2.0281123089514956,
+              1.7463323715081067,
+              1.9773340147217837,
+              1.8872341939009871,
+              1.9098796037975276
+            ],
+            "standard": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_fast": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "first_turn_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "comparison_under_pressure": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      }
+    }
+  },
+  "pooled": {
+    "no_speculation": {
+      "by_cohort": {
+        "32": {
+          "mean_completion_s": 10.57249239667517,
+          "mean_draft_cost_usd": 0.0,
+          "model_cost_usd": 0.042501425
+        },
+        "80": {
+          "mean_completion_s": 10.197677061878785,
+          "mean_draft_cost_usd": 0.0,
+          "model_cost_usd": 0.19288327
+        }
+      },
+      "mean_completion_s": 10.304767157534895,
+      "model_cost_usd": 0.235384695,
+      "draft_cost_usd": 0.0
+    },
+    "standard": {
+      "by_cohort": {
+        "32": {
+          "mean_completion_s": 9.554912082704268,
+          "mean_draft_cost_usd": 0.0031022679999999996,
+          "model_cost_usd": 0.045603693
+        },
+        "80": {
+          "mean_completion_s": 9.399847344322378,
+          "mean_draft_cost_usd": 0.017306894399999998,
+          "model_cost_usd": 0.2101901644
+        }
+      },
+      "mean_completion_s": 9.444151555288633,
+      "model_cost_usd": 0.2557938574,
+      "draft_cost_usd": 0.020409162399999996
+    },
+    "first_turn_fast": {
+      "by_cohort": {
+        "32": {
+          "mean_completion_s": 9.575838632584437,
+          "mean_draft_cost_usd": 0.0018665919999999998,
+          "model_cost_usd": 0.044368017
+        },
+        "80": {
+          "mean_completion_s": 9.422113182881308,
+          "mean_draft_cost_usd": 0.012557953999999998,
+          "model_cost_usd": 0.205441224
+        }
+      },
+      "mean_completion_s": 9.466034739939344,
+      "model_cost_usd": 0.24980924100000002,
+      "draft_cost_usd": 0.014424545999999998
+    },
+    "comparison_fast": {
+      "by_cohort": {
+        "32": {
+          "mean_completion_s": 9.559882047794327,
+          "mean_draft_cost_usd": 0.0022295199999999996,
+          "model_cost_usd": 0.044730945
+        },
+        "80": {
+          "mean_completion_s": 9.413711184024592,
+          "mean_draft_cost_usd": 0.013771269599999999,
+          "model_cost_usd": 0.2066545396
+        }
+      },
+      "mean_completion_s": 9.455474287958802,
+      "model_cost_usd": 0.2513854846,
+      "draft_cost_usd": 0.0160007896
+    },
+    "first_turn_under_pressure": {
+      "by_cohort": {
+        "32": {
+          "mean_completion_s": 9.559510751178259,
+          "mean_draft_cost_usd": 0.00248652,
+          "model_cost_usd": 0.044987945
+        },
+        "80": {
+          "mean_completion_s": 9.399847344322378,
+          "mean_draft_cost_usd": 0.015869741599999997,
+          "model_cost_usd": 0.20875301159999998
+        }
+      },
+      "mean_completion_s": 9.445465460566917,
+      "model_cost_usd": 0.25374095659999996,
+      "draft_cost_usd": 0.018356261599999996
+    },
+    "comparison_under_pressure": {
+      "by_cohort": {
+        "32": {
+          "mean_completion_s": 9.544599644096888,
+          "mean_draft_cost_usd": 0.0026848279999999998,
+          "model_cost_usd": 0.045186253
+        },
+        "80": {
+          "mean_completion_s": 9.399847344322378,
+          "mean_draft_cost_usd": 0.016232319199999998,
+          "model_cost_usd": 0.2091155892
+        }
+      },
+      "mean_completion_s": 9.441205144257951,
+      "model_cost_usd": 0.2543018422,
+      "draft_cost_usd": 0.018917147199999998
+    }
+  }
+}

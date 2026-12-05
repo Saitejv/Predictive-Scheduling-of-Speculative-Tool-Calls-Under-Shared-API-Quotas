@@ -1,0 +1,1812 @@
+{
+  "coverage": {
+    "eligible_windows": 109,
+    "recorded_windows_by_bank": {
+      "direct_w2": 109,
+      "direct_thought_w2": 109
+    },
+    "shared_windows": 109,
+    "excluded_windows": []
+  },
+  "ranking": {
+    "direct_w2": {
+      "windows": 109,
+      "next_is_search": 78,
+      "top_one": 33,
+      "top_two": 37,
+      "named_first_top_one": 34,
+      "empty": 0,
+      "top_two_first_turn": 22,
+      "first_turn_windows": 32,
+      "apparent_format_misses": 1,
+      "top_two_next_search": 38,
+      "top_two_any_later_search": 50
+    },
+    "direct_thought_w2": {
+      "windows": 109,
+      "next_is_search": 78,
+      "top_one": 33,
+      "top_two": 37,
+      "named_first_top_one": 34,
+      "empty": 0,
+      "top_two_first_turn": 22,
+      "first_turn_windows": 32,
+      "apparent_format_misses": 1,
+      "top_two_next_search": 37,
+      "top_two_any_later_search": 50
+    }
+  },
+  "workload": {
+    "tasks": 32,
+    "total_actor_s": 208.36272379198635,
+    "total_search_s": 39.65014224196784,
+    "median_search_s": 0.36931487449328415,
+    "median_direct_draft_s": 0.3667457919800654
+  },
+  "settings": {
+    "native_8_workers": {
+      "no_speculation": {
+        "mean_completion_s": 7.7504590076546265,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 0,
+        "draft_cost_usd": 0.0,
+        "speculative_calls": 0,
+        "unused_speculative_calls": 0,
+        "cache_hits": 0,
+        "inflight_hits": 0
+      },
+      "direct_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 7.9661429143431635,
+        "mean_required_wait_s": 0.20215432426362398,
+        "draft_calls": 70.2,
+        "draft_cost_usd": 0.0025495400000000003,
+        "speculative_calls": 66.2,
+        "unused_speculative_calls": 37.4,
+        "cache_hits": 29.6,
+        "inflight_hits": 4.2
+      },
+      "direct_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 7.701656269255818,
+        "mean_required_wait_s": 0.1139990289815945,
+        "draft_calls": 86,
+        "draft_cost_usd": 0.0030529399999999996,
+        "speculative_calls": 62.4,
+        "unused_speculative_calls": 32.4,
+        "cache_hits": 30.6,
+        "inflight_hits": 4.8
+      },
+      "direct_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 7.962515643768438,
+        "mean_required_wait_s": 0.20323951564327714,
+        "draft_calls": 70.6,
+        "draft_cost_usd": 0.0025689400000000005,
+        "speculative_calls": 66.4,
+        "unused_speculative_calls": 37,
+        "cache_hits": 30.2,
+        "inflight_hits": 4.2
+      },
+      "direct_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 7.472344517836336,
+        "mean_required_wait_s": 0.01758105512503376,
+        "draft_calls": 105,
+        "draft_cost_usd": 0.0037491799999999995,
+        "speculative_calls": 37.8,
+        "unused_speculative_calls": 9.8,
+        "cache_hits": 28.8,
+        "inflight_hits": 5
+      },
+      "direct_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 7.6002551681873225,
+        "mean_required_wait_s": 0.07987713229327213,
+        "draft_calls": 29.4,
+        "draft_cost_usd": 0.0007161400000000001,
+        "speculative_calls": 50,
+        "unused_speculative_calls": 17.8,
+        "cache_hits": 33.2,
+        "inflight_hits": 5.2
+      },
+      "direct_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 6.790585320488572,
+        "mean_required_wait_s": 0.0019218872181557922,
+        "draft_calls": 107,
+        "draft_cost_usd": 0.00382236,
+        "speculative_calls": 75.2,
+        "unused_speculative_calls": 0,
+        "cache_hits": 76.2,
+        "inflight_hits": 9
+      },
+      "direct_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.507640993148835,
+        "mean_required_wait_s": 0.011506823313737351,
+        "draft_calls": 81.4,
+        "draft_cost_usd": 0.00295078,
+        "speculative_calls": 45,
+        "unused_speculative_calls": 21.2,
+        "cache_hits": 24.4,
+        "inflight_hits": 3.6
+      },
+      "direct_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.500984681399496,
+        "mean_required_wait_s": 0.01621715123431138,
+        "draft_calls": 84.2,
+        "draft_cost_usd": 0.00306232,
+        "speculative_calls": 46.2,
+        "unused_speculative_calls": 22,
+        "cache_hits": 25,
+        "inflight_hits": 3.2
+      },
+      "direct_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.4710782816801835,
+        "mean_required_wait_s": 0.007912164968233397,
+        "draft_calls": 83.6,
+        "draft_cost_usd": 0.00301598,
+        "speculative_calls": 47.4,
+        "unused_speculative_calls": 21.8,
+        "cache_hits": 26.2,
+        "inflight_hits": 3.2
+      },
+      "direct_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.483026314442123,
+        "mean_required_wait_s": 0.0038710802137012995,
+        "draft_calls": 97,
+        "draft_cost_usd": 0.0035095399999999994,
+        "speculative_calls": 33,
+        "unused_speculative_calls": 8.8,
+        "cache_hits": 25,
+        "inflight_hits": 4
+      },
+      "direct_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.512017275662219,
+        "mean_required_wait_s": 0.005371718843294233,
+        "draft_calls": 31.2,
+        "draft_cost_usd": 0.0007610800000000001,
+        "speculative_calls": 31.8,
+        "unused_speculative_calls": 10,
+        "cache_hits": 22.6,
+        "inflight_hits": 4.8
+      },
+      "direct_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 6.916652868881374,
+        "mean_required_wait_s": 0.0006406290727185974,
+        "draft_calls": 102.4,
+        "draft_cost_usd": 0.0036981399999999995,
+        "speculative_calls": 64,
+        "unused_speculative_calls": 0,
+        "cache_hits": 65,
+        "inflight_hits": 7.8
+      },
+      "direct_thought_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 7.8431292945117095,
+        "mean_required_wait_s": 0.16787557302258474,
+        "draft_calls": 75.2,
+        "draft_cost_usd": 0.0029270399999999992,
+        "speculative_calls": 63.4,
+        "unused_speculative_calls": 33,
+        "cache_hits": 31.2,
+        "inflight_hits": 4.6
+      },
+      "direct_thought_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 7.632836234586921,
+        "mean_required_wait_s": 0.09444916004745624,
+        "draft_calls": 88.8,
+        "draft_cost_usd": 0.003419059999999999,
+        "speculative_calls": 59.4,
+        "unused_speculative_calls": 28.6,
+        "cache_hits": 31.8,
+        "inflight_hits": 5.8
+      },
+      "direct_thought_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 7.84664871587438,
+        "mean_required_wait_s": 0.16791094878406676,
+        "draft_calls": 74.6,
+        "draft_cost_usd": 0.002908399999999999,
+        "speculative_calls": 63.2,
+        "unused_speculative_calls": 33.2,
+        "cache_hits": 30.8,
+        "inflight_hits": 4.6
+      },
+      "direct_thought_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 7.473123531105375,
+        "mean_required_wait_s": 0.011797295936445483,
+        "draft_calls": 106.6,
+        "draft_cost_usd": 0.004106519999999998,
+        "speculative_calls": 36,
+        "unused_speculative_calls": 8.8,
+        "cache_hits": 28,
+        "inflight_hits": 6.2
+      },
+      "direct_thought_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 7.6002551681873225,
+        "mean_required_wait_s": 0.07987713229327213,
+        "draft_calls": 29.4,
+        "draft_cost_usd": 0.0007161400000000001,
+        "speculative_calls": 50,
+        "unused_speculative_calls": 17.8,
+        "cache_hits": 33.2,
+        "inflight_hits": 5.2
+      },
+      "direct_thought_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 6.790526760625108,
+        "mean_required_wait_s": 0.0013576241477329114,
+        "draft_calls": 107.8,
+        "draft_cost_usd": 0.004148619999999999,
+        "speculative_calls": 75.6,
+        "unused_speculative_calls": 0,
+        "cache_hits": 76.6,
+        "inflight_hits": 9.8
+      },
+      "direct_thought_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.46333337906799,
+        "mean_required_wait_s": 0.0075331195205349515,
+        "draft_calls": 88.6,
+        "draft_cost_usd": 0.003462479999999999,
+        "speculative_calls": 45.6,
+        "unused_speculative_calls": 19.4,
+        "cache_hits": 26.8,
+        "inflight_hits": 4.4
+      },
+      "direct_thought_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.473711729062325,
+        "mean_required_wait_s": 0.010954246309351715,
+        "draft_calls": 89.6,
+        "draft_cost_usd": 0.0035055799999999995,
+        "speculative_calls": 45.2,
+        "unused_speculative_calls": 19.8,
+        "cache_hits": 26.2,
+        "inflight_hits": 4.4
+      },
+      "direct_thought_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.436849528299808,
+        "mean_required_wait_s": 0.00712725748896694,
+        "draft_calls": 90.6,
+        "draft_cost_usd": 0.003517239999999999,
+        "speculative_calls": 48,
+        "unused_speculative_calls": 20.4,
+        "cache_hits": 28.4,
+        "inflight_hits": 4.4
+      },
+      "direct_thought_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.487020493092132,
+        "mean_required_wait_s": 0.005269394797737319,
+        "draft_calls": 102.2,
+        "draft_cost_usd": 0.003959759999999999,
+        "speculative_calls": 33,
+        "unused_speculative_calls": 8.2,
+        "cache_hits": 25.6,
+        "inflight_hits": 5.6
+      },
+      "direct_thought_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.512017275662219,
+        "mean_required_wait_s": 0.005371718843294233,
+        "draft_calls": 31.2,
+        "draft_cost_usd": 0.0007610800000000001,
+        "speculative_calls": 31.8,
+        "unused_speculative_calls": 10,
+        "cache_hits": 22.6,
+        "inflight_hits": 4.8
+      },
+      "direct_thought_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 6.917872185287069,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 103.6,
+        "draft_cost_usd": 0.004031399999999999,
+        "speculative_calls": 64.4,
+        "unused_speculative_calls": 0,
+        "cache_hits": 65.4,
+        "inflight_hits": 8.4
+      }
+    },
+    "native_4_workers": {
+      "no_speculation": {
+        "mean_completion_s": 7.7504590076546265,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 0,
+        "draft_cost_usd": 0.0,
+        "speculative_calls": 0,
+        "unused_speculative_calls": 0,
+        "cache_hits": 0,
+        "inflight_hits": 0
+      },
+      "direct_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 7.242286740850522,
+        "mean_required_wait_s": 7.636600229571658e-05,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 6
+      },
+      "direct_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 7.280987969969374,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 39,
+        "cache_hits": 39,
+        "inflight_hits": 5
+      },
+      "direct_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 7.242286740850522,
+        "mean_required_wait_s": 7.636600229571658e-05,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 6
+      },
+      "direct_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 7.411463426904902,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 5
+      },
+      "direct_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 7.323043983031312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 6.75354428765786,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      },
+      "direct_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.252036915837925,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 108.8,
+        "draft_cost_usd": 0.0038796399999999993,
+        "speculative_calls": 88.8,
+        "unused_speculative_calls": 47.8,
+        "cache_hits": 42,
+        "inflight_hits": 6
+      },
+      "direct_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.280987969969374,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 39,
+        "cache_hits": 39,
+        "inflight_hits": 5
+      },
+      "direct_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.250173123394143,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 108.8,
+        "draft_cost_usd": 0.0038796399999999993,
+        "speculative_calls": 88.8,
+        "unused_speculative_calls": 47.6,
+        "cache_hits": 42.2,
+        "inflight_hits": 6
+      },
+      "direct_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.411463426904902,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 5
+      },
+      "direct_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.333676322868814,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 55.6,
+        "unused_speculative_calls": 19.4,
+        "cache_hits": 37.2,
+        "inflight_hits": 6
+      },
+      "direct_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 6.75354428765786,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      },
+      "direct_thought_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 7.252249039000617,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 7.293338447813312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 72,
+        "unused_speculative_calls": 35,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 7.252249039000617,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 7.427288283686266,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 7.323043983031312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 6.760042456969131,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      },
+      "direct_thought_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.262044606438121,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 83.4,
+        "unused_speculative_calls": 43.4,
+        "cache_hits": 41,
+        "inflight_hits": 6.2
+      },
+      "direct_thought_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.293338447813312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 72,
+        "unused_speculative_calls": 35,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.260224204619226,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 83.2,
+        "unused_speculative_calls": 43,
+        "cache_hits": 41.2,
+        "inflight_hits": 6.2
+      },
+      "direct_thought_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.427288283686266,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.333676322868814,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 55.6,
+        "unused_speculative_calls": 19.4,
+        "cache_hits": 37.2,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 6.760042456969131,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      }
+    },
+    "tight_4_workers": {
+      "no_speculation": {
+        "mean_completion_s": 7.838759842880336,
+        "mean_required_wait_s": 0.03210939462753066,
+        "draft_calls": 0,
+        "draft_cost_usd": 0.0,
+        "speculative_calls": 0,
+        "unused_speculative_calls": 0,
+        "cache_hits": 0,
+        "inflight_hits": 0
+      },
+      "direct_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 9.090429949774625,
+        "mean_required_wait_s": 0.582136413393263,
+        "draft_calls": 49.8,
+        "draft_cost_usd": 0.00175532,
+        "speculative_calls": 44,
+        "unused_speculative_calls": 23.8,
+        "cache_hits": 20.4,
+        "inflight_hits": 2.8
+      },
+      "direct_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 8.87382988702484,
+        "mean_required_wait_s": 0.491928648432308,
+        "draft_calls": 54,
+        "draft_cost_usd": 0.001913,
+        "speculative_calls": 39.6,
+        "unused_speculative_calls": 20.8,
+        "cache_hits": 19.4,
+        "inflight_hits": 3
+      },
+      "direct_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 9.067295302374623,
+        "mean_required_wait_s": 0.5662316229592597,
+        "draft_calls": 49.2,
+        "draft_cost_usd": 0.00176382,
+        "speculative_calls": 42.2,
+        "unused_speculative_calls": 23.2,
+        "cache_hits": 19.2,
+        "inflight_hits": 2.6
+      },
+      "direct_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 8.044586221349437,
+        "mean_required_wait_s": 0.19322490290485966,
+        "draft_calls": 80.8,
+        "draft_cost_usd": 0.0029117799999999997,
+        "speculative_calls": 28,
+        "unused_speculative_calls": 7.2,
+        "cache_hits": 21.6,
+        "inflight_hits": 4.2
+      },
+      "direct_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 8.320703258387493,
+        "mean_required_wait_s": 0.3025650316981641,
+        "draft_calls": 22,
+        "draft_cost_usd": 0.00053332,
+        "speculative_calls": 34.6,
+        "unused_speculative_calls": 11.6,
+        "cache_hits": 23.2,
+        "inflight_hits": 4.4
+      },
+      "direct_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 7.398107282837282,
+        "mean_required_wait_s": 0.1112983167932808,
+        "draft_calls": 77.2,
+        "draft_cost_usd": 0.00268946,
+        "speculative_calls": 51.6,
+        "unused_speculative_calls": 0,
+        "cache_hits": 52.2,
+        "inflight_hits": 6
+      },
+      "direct_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.899687956993239,
+        "mean_required_wait_s": 0.06726257882989806,
+        "draft_calls": 28.8,
+        "draft_cost_usd": 0.00110466,
+        "speculative_calls": 5.8,
+        "unused_speculative_calls": 3,
+        "cache_hits": 2.8,
+        "inflight_hits": 0.6
+      },
+      "direct_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.899687956993239,
+        "mean_required_wait_s": 0.06726257882989806,
+        "draft_calls": 28.8,
+        "draft_cost_usd": 0.00110466,
+        "speculative_calls": 5.6,
+        "unused_speculative_calls": 2.8,
+        "cache_hits": 2.8,
+        "inflight_hits": 0.6
+      },
+      "direct_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.919150975237335,
+        "mean_required_wait_s": 0.07458562050279315,
+        "draft_calls": 28.8,
+        "draft_cost_usd": 0.00106994,
+        "speculative_calls": 6,
+        "unused_speculative_calls": 3.2,
+        "cache_hits": 2.8,
+        "inflight_hits": 0.6
+      },
+      "direct_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.906016951012407,
+        "mean_required_wait_s": 0.07512282012314905,
+        "draft_calls": 34.4,
+        "draft_cost_usd": 0.0012646,
+        "speculative_calls": 6.2,
+        "unused_speculative_calls": 1.8,
+        "cache_hits": 4.4,
+        "inflight_hits": 1
+      },
+      "direct_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.918305016849809,
+        "mean_required_wait_s": 0.07464751707094282,
+        "draft_calls": 8.8,
+        "draft_cost_usd": 0.00021562,
+        "speculative_calls": 4.8,
+        "unused_speculative_calls": 1.8,
+        "cache_hits": 3,
+        "inflight_hits": 1
+      },
+      "direct_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 7.667215725750429,
+        "mean_required_wait_s": 0.044903692289087555,
+        "draft_calls": 43.4,
+        "draft_cost_usd": 0.0014897,
+        "speculative_calls": 16.8,
+        "unused_speculative_calls": 0,
+        "cache_hits": 17,
+        "inflight_hits": 3
+      },
+      "direct_thought_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 9.055897353125147,
+        "mean_required_wait_s": 0.5617057295867695,
+        "draft_calls": 47.4,
+        "draft_cost_usd": 0.00180536,
+        "speculative_calls": 41.6,
+        "unused_speculative_calls": 22.6,
+        "cache_hits": 19.4,
+        "inflight_hits": 2
+      },
+      "direct_thought_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 8.810719875812357,
+        "mean_required_wait_s": 0.46656329768424754,
+        "draft_calls": 52.8,
+        "draft_cost_usd": 0.00200138,
+        "speculative_calls": 37.4,
+        "unused_speculative_calls": 19.8,
+        "cache_hits": 18.2,
+        "inflight_hits": 2.6
+      },
+      "direct_thought_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 9.055897353125147,
+        "mean_required_wait_s": 0.5617057295867695,
+        "draft_calls": 47.4,
+        "draft_cost_usd": 0.00180536,
+        "speculative_calls": 41.6,
+        "unused_speculative_calls": 22.6,
+        "cache_hits": 19.4,
+        "inflight_hits": 2
+      },
+      "direct_thought_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 8.050744862274678,
+        "mean_required_wait_s": 0.1957213182572146,
+        "draft_calls": 79,
+        "draft_cost_usd": 0.0030402199999999993,
+        "speculative_calls": 28,
+        "unused_speculative_calls": 7,
+        "cache_hits": 21.8,
+        "inflight_hits": 5.2
+      },
+      "direct_thought_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 8.320703258387493,
+        "mean_required_wait_s": 0.3025650316981641,
+        "draft_calls": 22,
+        "draft_cost_usd": 0.00053332,
+        "speculative_calls": 34.6,
+        "unused_speculative_calls": 11.6,
+        "cache_hits": 23.2,
+        "inflight_hits": 4.4
+      },
+      "direct_thought_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 7.38060187007477,
+        "mean_required_wait_s": 0.10838271981596005,
+        "draft_calls": 78.8,
+        "draft_cost_usd": 0.0029973199999999995,
+        "speculative_calls": 51.8,
+        "unused_speculative_calls": 0,
+        "cache_hits": 52.4,
+        "inflight_hits": 5.2
+      },
+      "direct_thought_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.89166171189363,
+        "mean_required_wait_s": 0.06742215343226482,
+        "draft_calls": 30.8,
+        "draft_cost_usd": 0.00126242,
+        "speculative_calls": 6.2,
+        "unused_speculative_calls": 2.8,
+        "cache_hits": 3.4,
+        "inflight_hits": 0.6
+      },
+      "direct_thought_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.89166171189363,
+        "mean_required_wait_s": 0.06742215343226482,
+        "draft_calls": 30.8,
+        "draft_cost_usd": 0.00126242,
+        "speculative_calls": 6.2,
+        "unused_speculative_calls": 2.8,
+        "cache_hits": 3.4,
+        "inflight_hits": 0.6
+      },
+      "direct_thought_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.911124730137726,
+        "mean_required_wait_s": 0.07474519510515992,
+        "draft_calls": 30.8,
+        "draft_cost_usd": 0.00122528,
+        "speculative_calls": 6.4,
+        "unused_speculative_calls": 3,
+        "cache_hits": 3.4,
+        "inflight_hits": 0.6
+      },
+      "direct_thought_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.899884820287116,
+        "mean_required_wait_s": 0.07576992817524693,
+        "draft_calls": 38,
+        "draft_cost_usd": 0.0015115999999999997,
+        "speculative_calls": 7.2,
+        "unused_speculative_calls": 2,
+        "cache_hits": 5.2,
+        "inflight_hits": 1.2
+      },
+      "direct_thought_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.918305016849809,
+        "mean_required_wait_s": 0.07464751707094282,
+        "draft_calls": 8.8,
+        "draft_cost_usd": 0.00021562,
+        "speculative_calls": 4.8,
+        "unused_speculative_calls": 1.8,
+        "cache_hits": 3,
+        "inflight_hits": 1
+      },
+      "direct_thought_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 7.668288729369214,
+        "mean_required_wait_s": 0.045440791709552286,
+        "draft_calls": 44.4,
+        "draft_cost_usd": 0.00165212,
+        "speculative_calls": 17,
+        "unused_speculative_calls": 0,
+        "cache_hits": 17.2,
+        "inflight_hits": 2.8
+      }
+    },
+    "slow_4_workers": {
+      "no_speculation": {
+        "mean_completion_s": 14.761392062593131,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 0,
+        "draft_cost_usd": 0.0,
+        "speculative_calls": 0,
+        "unused_speculative_calls": 0,
+        "cache_hits": 0,
+        "inflight_hits": 0
+      },
+      "direct_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 12.449575012351579,
+        "mean_required_wait_s": 0.05958340000896979,
+        "draft_calls": 102.4,
+        "draft_cost_usd": 0.0036833799999999996,
+        "speculative_calls": 87,
+        "unused_speculative_calls": 46.8,
+        "cache_hits": 41.2,
+        "inflight_hits": 21
+      },
+      "direct_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 12.898207827183251,
+        "mean_required_wait_s": 0.025361633527129678,
+        "draft_calls": 107.4,
+        "draft_cost_usd": 0.0038303799999999995,
+        "speculative_calls": 75.6,
+        "unused_speculative_calls": 38.2,
+        "cache_hits": 38.4,
+        "inflight_hits": 23.8
+      },
+      "direct_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 12.449575012351579,
+        "mean_required_wait_s": 0.0628261049317106,
+        "draft_calls": 102.2,
+        "draft_cost_usd": 0.0036789599999999998,
+        "speculative_calls": 87,
+        "unused_speculative_calls": 46.6,
+        "cache_hits": 41.4,
+        "inflight_hits": 21.2
+      },
+      "direct_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 13.548212452933512,
+        "mean_required_wait_s": 0.0014694629750341517,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 23
+      },
+      "direct_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 12.733435979520072,
+        "mean_required_wait_s": 0.03120052102031795,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 56.2,
+        "unused_speculative_calls": 19.6,
+        "cache_hits": 37.6,
+        "inflight_hits": 20.6
+      },
+      "direct_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 11.85963990125083,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      },
+      "direct_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 12.603062056576437,
+        "mean_required_wait_s": 0.008108185413518433,
+        "draft_calls": 104.8,
+        "draft_cost_usd": 0.0037536399999999995,
+        "speculative_calls": 77.4,
+        "unused_speculative_calls": 39.6,
+        "cache_hits": 38.6,
+        "inflight_hits": 21.2
+      },
+      "direct_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 12.910805221983718,
+        "mean_required_wait_s": 0.00617005237492611,
+        "draft_calls": 105,
+        "draft_cost_usd": 0.0037664999999999994,
+        "speculative_calls": 72.4,
+        "unused_speculative_calls": 36.8,
+        "cache_hits": 36.4,
+        "inflight_hits": 22.2
+      },
+      "direct_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 12.703452093051236,
+        "mean_required_wait_s": 0.006956892324954176,
+        "draft_calls": 104.4,
+        "draft_cost_usd": 0.00375044,
+        "speculative_calls": 77.2,
+        "unused_speculative_calls": 40.4,
+        "cache_hits": 37.6,
+        "inflight_hits": 21.4
+      },
+      "direct_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 13.56442209902725,
+        "mean_required_wait_s": 0.00054569791821202,
+        "draft_calls": 108.4,
+        "draft_cost_usd": 0.0038697799999999993,
+        "speculative_calls": 38.6,
+        "unused_speculative_calls": 9.8,
+        "cache_hits": 29.8,
+        "inflight_hits": 23
+      },
+      "direct_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 13.138778354001806,
+        "mean_required_wait_s": 0.0028374220636496004,
+        "draft_calls": 31.8,
+        "draft_cost_usd": 0.00077528,
+        "speculative_calls": 48,
+        "unused_speculative_calls": 17.8,
+        "cache_hits": 31.2,
+        "inflight_hits": 19
+      },
+      "direct_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 11.86000159551968,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 76.8,
+        "unused_speculative_calls": 0,
+        "cache_hits": 77.8,
+        "inflight_hits": 71.6
+      },
+      "direct_thought_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 12.45023231073883,
+        "mean_required_wait_s": 0.05010650358847422,
+        "draft_calls": 104.8,
+        "draft_cost_usd": 0.004038779999999999,
+        "speculative_calls": 82,
+        "unused_speculative_calls": 41.8,
+        "cache_hits": 41.2,
+        "inflight_hits": 20.6
+      },
+      "direct_thought_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 12.952263476408916,
+        "mean_required_wait_s": 0.01583284091605244,
+        "draft_calls": 107.8,
+        "draft_cost_usd": 0.004152119999999999,
+        "speculative_calls": 71.8,
+        "unused_speculative_calls": 34.8,
+        "cache_hits": 38,
+        "inflight_hits": 24.2
+      },
+      "direct_thought_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 12.441314872201293,
+        "mean_required_wait_s": 0.05010650358847422,
+        "draft_calls": 104.8,
+        "draft_cost_usd": 0.004038779999999999,
+        "speculative_calls": 82,
+        "unused_speculative_calls": 41.6,
+        "cache_hits": 41.4,
+        "inflight_hits": 20.8
+      },
+      "direct_thought_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 13.649136276126228,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 23
+      },
+      "direct_thought_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 12.733435979520072,
+        "mean_required_wait_s": 0.03120052102031795,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 56.2,
+        "unused_speculative_calls": 19.6,
+        "cache_hits": 37.6,
+        "inflight_hits": 20.6
+      },
+      "direct_thought_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 11.868808362186883,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      },
+      "direct_thought_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 12.635559537852169,
+        "mean_required_wait_s": 0.007162208052217135,
+        "draft_calls": 105.6,
+        "draft_cost_usd": 0.004085039999999999,
+        "speculative_calls": 73.4,
+        "unused_speculative_calls": 35.6,
+        "cache_hits": 38.8,
+        "inflight_hits": 21.6
+      },
+      "direct_thought_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 12.973595099595514,
+        "mean_required_wait_s": 0.003974365349958217,
+        "draft_calls": 107,
+        "draft_cost_usd": 0.004125079999999998,
+        "speculative_calls": 67.8,
+        "unused_speculative_calls": 32,
+        "cache_hits": 36.8,
+        "inflight_hits": 23.4
+      },
+      "direct_thought_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 12.773817359439727,
+        "mean_required_wait_s": 0.0070311893000259505,
+        "draft_calls": 105,
+        "draft_cost_usd": 0.004063359999999999,
+        "speculative_calls": 74.4,
+        "unused_speculative_calls": 37.4,
+        "cache_hits": 38,
+        "inflight_hits": 22.6
+      },
+      "direct_thought_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 13.649136276126228,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 23
+      },
+      "direct_thought_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 13.138778354001806,
+        "mean_required_wait_s": 0.0028374220636496004,
+        "draft_calls": 31.8,
+        "draft_cost_usd": 0.00077528,
+        "speculative_calls": 48,
+        "unused_speculative_calls": 17.8,
+        "cache_hits": 31.2,
+        "inflight_hits": 19
+      },
+      "direct_thought_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 11.8693142869246,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 76.8,
+        "unused_speculative_calls": 0,
+        "cache_hits": 77.8,
+        "inflight_hits": 71.6
+      }
+    },
+    "slow_8_workers": {
+      "no_speculation": {
+        "mean_completion_s": 14.761392062593131,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 0,
+        "draft_cost_usd": 0.0,
+        "speculative_calls": 0,
+        "unused_speculative_calls": 0,
+        "cache_hits": 0,
+        "inflight_hits": 0
+      },
+      "direct_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 12.374109929014685,
+        "mean_required_wait_s": 0.05651660095450511,
+        "draft_calls": 105.6,
+        "draft_cost_usd": 0.0038034999999999996,
+        "speculative_calls": 87.8,
+        "unused_speculative_calls": 47.4,
+        "cache_hits": 41.4,
+        "inflight_hits": 20.6
+      },
+      "direct_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 12.81959593992742,
+        "mean_required_wait_s": 0.01008150842714134,
+        "draft_calls": 108.2,
+        "draft_cost_usd": 0.0038657799999999997,
+        "speculative_calls": 76.6,
+        "unused_speculative_calls": 38.6,
+        "cache_hits": 39,
+        "inflight_hits": 24
+      },
+      "direct_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 12.374109929014685,
+        "mean_required_wait_s": 0.05651660095450511,
+        "draft_calls": 105.6,
+        "draft_cost_usd": 0.0038034999999999996,
+        "speculative_calls": 87.8,
+        "unused_speculative_calls": 47.4,
+        "cache_hits": 41.4,
+        "inflight_hits": 20.6
+      },
+      "direct_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 13.544171429752168,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 23
+      },
+      "direct_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 12.78365968526423,
+        "mean_required_wait_s": 0.054041399343160185,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 56.2,
+        "unused_speculative_calls": 20,
+        "cache_hits": 37.2,
+        "inflight_hits": 20.2
+      },
+      "direct_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 11.85963990125083,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      },
+      "direct_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 12.512132490964905,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 106.4,
+        "draft_cost_usd": 0.0038226199999999997,
+        "speculative_calls": 81,
+        "unused_speculative_calls": 43,
+        "cache_hits": 39,
+        "inflight_hits": 20.6
+      },
+      "direct_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 12.892114214402772,
+        "mean_required_wait_s": 0.0001635090886504093,
+        "draft_calls": 106.8,
+        "draft_cost_usd": 0.0038322999999999994,
+        "speculative_calls": 73,
+        "unused_speculative_calls": 36.4,
+        "cache_hits": 37.6,
+        "inflight_hits": 23.4
+      },
+      "direct_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 12.550508127683042,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 106.4,
+        "draft_cost_usd": 0.0038226199999999997,
+        "speculative_calls": 81.4,
+        "unused_speculative_calls": 43.2,
+        "cache_hits": 39.2,
+        "inflight_hits": 21.6
+      },
+      "direct_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 13.569217046677204,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 107.8,
+        "draft_cost_usd": 0.0038560999999999995,
+        "speculative_calls": 38.6,
+        "unused_speculative_calls": 10,
+        "cache_hits": 29.6,
+        "inflight_hits": 22.8
+      },
+      "direct_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 13.023214567014838,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 46.6,
+        "unused_speculative_calls": 15.8,
+        "cache_hits": 31.8,
+        "inflight_hits": 18.2
+      },
+      "direct_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 11.87483955646967,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 108.2,
+        "draft_cost_usd": 0.0038658999999999994,
+        "speculative_calls": 74.2,
+        "unused_speculative_calls": 0,
+        "cache_hits": 75.2,
+        "inflight_hits": 68
+      },
+      "direct_thought_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 12.455678060789342,
+        "mean_required_wait_s": 0.05586174233401173,
+        "draft_calls": 105.2,
+        "draft_cost_usd": 0.0040855599999999985,
+        "speculative_calls": 82.8,
+        "unused_speculative_calls": 43.4,
+        "cache_hits": 40.4,
+        "inflight_hits": 19.6
+      },
+      "direct_thought_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 12.92299941727715,
+        "mean_required_wait_s": 0.009240964679503865,
+        "draft_calls": 108.4,
+        "draft_cost_usd": 0.004175779999999999,
+        "speculative_calls": 71.8,
+        "unused_speculative_calls": 34.8,
+        "cache_hits": 38,
+        "inflight_hits": 24
+      },
+      "direct_thought_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 12.44287965089561,
+        "mean_required_wait_s": 0.05552865758178417,
+        "draft_calls": 105.2,
+        "draft_cost_usd": 0.0040855599999999985,
+        "speculative_calls": 82.8,
+        "unused_speculative_calls": 43.2,
+        "cache_hits": 40.6,
+        "inflight_hits": 19.8
+      },
+      "direct_thought_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 13.649136276126228,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 23
+      },
+      "direct_thought_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 12.78365968526423,
+        "mean_required_wait_s": 0.054041399343160185,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 56.2,
+        "unused_speculative_calls": 20,
+        "cache_hits": 37.2,
+        "inflight_hits": 20.2
+      },
+      "direct_thought_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 11.868808362186883,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      },
+      "direct_thought_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 12.5894935110211,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 106,
+        "draft_cost_usd": 0.004108319999999999,
+        "speculative_calls": 75.2,
+        "unused_speculative_calls": 38.2,
+        "cache_hits": 37.8,
+        "inflight_hits": 19.6
+      },
+      "direct_thought_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 12.997379537064717,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 106.8,
+        "draft_cost_usd": 0.004130479999999999,
+        "speculative_calls": 68,
+        "unused_speculative_calls": 32.4,
+        "cache_hits": 36.6,
+        "inflight_hits": 23.4
+      },
+      "direct_thought_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 12.56850872612049,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 106.4,
+        "draft_cost_usd": 0.004118479999999999,
+        "speculative_calls": 75.6,
+        "unused_speculative_calls": 37.8,
+        "cache_hits": 38.8,
+        "inflight_hits": 21
+      },
+      "direct_thought_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 13.674181893051264,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 108.2,
+        "draft_cost_usd": 0.004170919999999999,
+        "speculative_calls": 36.6,
+        "unused_speculative_calls": 9,
+        "cache_hits": 28.6,
+        "inflight_hits": 22.8
+      },
+      "direct_thought_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 13.023214567014838,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 46.6,
+        "unused_speculative_calls": 15.8,
+        "cache_hits": 31.8,
+        "inflight_hits": 18.2
+      },
+      "direct_thought_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 11.883396558274399,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 108.2,
+        "draft_cost_usd": 0.004171379999999999,
+        "speculative_calls": 74.2,
+        "unused_speculative_calls": 0,
+        "cache_hits": 75.2,
+        "inflight_hits": 68
+      }
+    },
+    "single_agent_no_contention_actual": {
+      "no_speculation": {
+        "mean_completion_s": 7.7504590076546265,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 0,
+        "draft_cost_usd": 0.0,
+        "speculative_calls": 0,
+        "unused_speculative_calls": 0,
+        "cache_hits": 0,
+        "inflight_hits": 0
+      },
+      "direct_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 7.242076734344209,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 6
+      },
+      "direct_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 7.280987969969374,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 39,
+        "cache_hits": 39,
+        "inflight_hits": 5
+      },
+      "direct_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 7.242076734344209,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 6
+      },
+      "direct_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 7.411463426904902,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 5
+      },
+      "direct_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 7.323043983031312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 6.75354428765786,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      },
+      "direct_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.242076734344209,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 6
+      },
+      "direct_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.280987969969374,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 39,
+        "cache_hits": 39,
+        "inflight_hits": 5
+      },
+      "direct_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.242076734344209,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 6
+      },
+      "direct_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.411463426904902,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 5
+      },
+      "direct_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.323043983031312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 6.75354428765786,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      },
+      "direct_thought_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 7.252249039000617,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 7.293338447813312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 72,
+        "unused_speculative_calls": 35,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 7.252249039000617,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 7.427288283686266,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 7.323043983031312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 6.760042456969131,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      },
+      "direct_thought_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 7.252249039000617,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 7.293338447813312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 72,
+        "unused_speculative_calls": 35,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 7.252249039000617,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 7.427288283686266,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 7.323043983031312,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 6
+      },
+      "direct_thought_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 6.760042456969131,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 9
+      }
+    },
+    "single_agent_no_contention_3s": {
+      "no_speculation": {
+        "mean_completion_s": 14.761392062593131,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 0,
+        "draft_cost_usd": 0.0,
+        "speculative_calls": 0,
+        "unused_speculative_calls": 0,
+        "cache_hits": 0,
+        "inflight_hits": 0
+      },
+      "direct_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 12.161297981846019,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 22
+      },
+      "direct_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 12.791871791752783,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 39,
+        "cache_hits": 39,
+        "inflight_hits": 24
+      },
+      "direct_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 12.161297981846019,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 22
+      },
+      "direct_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 13.544171429752168,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 23
+      },
+      "direct_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 12.625543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 21
+      },
+      "direct_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 11.85963990125083,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      },
+      "direct_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 12.161297981846019,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 22
+      },
+      "direct_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 12.791871791752783,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 39,
+        "cache_hits": 39,
+        "inflight_hits": 24
+      },
+      "direct_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 12.161297981846019,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 91,
+        "unused_speculative_calls": 49,
+        "cache_hits": 43,
+        "inflight_hits": 22
+      },
+      "direct_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 13.544171429752168,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 39,
+        "unused_speculative_calls": 10,
+        "cache_hits": 30,
+        "inflight_hits": 23
+      },
+      "direct_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 12.625543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 21
+      },
+      "direct_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 11.85963990125083,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.0038847999999999995,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      },
+      "direct_thought_w2_current_capacity_ranked_two": {
+        "mean_completion_s": 12.250543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 21
+      },
+      "direct_thought_w2_current_capacity_ranked_one": {
+        "mean_completion_s": 12.897586764408516,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 72,
+        "unused_speculative_calls": 35,
+        "cache_hits": 38,
+        "inflight_hits": 24
+      },
+      "direct_thought_w2_current_capacity_named_first_two": {
+        "mean_completion_s": 12.250543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 21
+      },
+      "direct_thought_w2_current_capacity_named_only_one": {
+        "mean_completion_s": 13.649136276126228,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 23
+      },
+      "direct_thought_w2_current_capacity_first_turn_only": {
+        "mean_completion_s": 12.625543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 21
+      },
+      "direct_thought_w2_current_capacity_exact_next_oracle": {
+        "mean_completion_s": 11.868808362186883,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      },
+      "direct_thought_w2_quota_guard_ranked_two": {
+        "mean_completion_s": 12.250543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 21
+      },
+      "direct_thought_w2_quota_guard_ranked_one": {
+        "mean_completion_s": 12.897586764408516,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 72,
+        "unused_speculative_calls": 35,
+        "cache_hits": 38,
+        "inflight_hits": 24
+      },
+      "direct_thought_w2_quota_guard_named_first_two": {
+        "mean_completion_s": 12.250543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 85,
+        "unused_speculative_calls": 44,
+        "cache_hits": 42,
+        "inflight_hits": 21
+      },
+      "direct_thought_w2_quota_guard_named_only_one": {
+        "mean_completion_s": 13.649136276126228,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 37,
+        "unused_speculative_calls": 9,
+        "cache_hits": 29,
+        "inflight_hits": 23
+      },
+      "direct_thought_w2_quota_guard_first_turn_only": {
+        "mean_completion_s": 12.625543347751773,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 32,
+        "draft_cost_usd": 0.0007800000000000001,
+        "speculative_calls": 57,
+        "unused_speculative_calls": 20,
+        "cache_hits": 38,
+        "inflight_hits": 21
+      },
+      "direct_thought_w2_quota_guard_exact_next_oracle": {
+        "mean_completion_s": 11.868808362186883,
+        "mean_required_wait_s": 0.0,
+        "draft_calls": 109,
+        "draft_cost_usd": 0.004193599999999999,
+        "speculative_calls": 77,
+        "unused_speculative_calls": 0,
+        "cache_hits": 78,
+        "inflight_hits": 72
+      }
+    }
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "description": "Pooled admission comparison across 127 distinct tasks for all 11 admission policies.",
+  "task_counts": {
+    "hotpotqa_admission": 80,
+    "tau_bench_retail": 15,
+    "hotpotqa_drafting": 32
+  },
+  "settings_per_workload": {
+    "hotpotqa_admission": 5,
+    "tau_bench_retail": 9,
+    "hotpotqa_drafting": 5
+  },
+  "method": "Average settings within each workload. On the 32-task workload, give Direct and Direct + Thought equal weight. Pool workload means using task counts. Compare each pooled mean against pooled No Speculation.",
+  "policies": {
+    "no_speculation": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 10.197677,
+        "tau_bench_retail": 42.464205888888884,
+        "hotpotqa_drafting": 10.57249239667517
+      },
+      "pooled_mean_s": 14.103126023834164,
+      "reduction_vs_no_speculation_pct": -0.0
+    },
+    "current_capacity": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 11.9360024,
+        "tau_bench_retail": 39.62184288888888,
+        "hotpotqa_drafting": 10.16923474506887
+      },
+      "pooled_mean_s": 14.760813757287693,
+      "reduction_vs_no_speculation_pct": -4.663418112708073
+    },
+    "fixed_reserve": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 10.695798,
+        "tau_bench_retail": 39.735063222222216,
+        "hotpotqa_drafting": 9.879395546086325
+      },
+      "pooled_mean_s": 13.919924770142485,
+      "reduction_vs_no_speculation_pct": 1.2990116757240266
+    },
+    "usage_reserve": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 9.6901984,
+        "tau_bench_retail": 39.79467088888888,
+        "hotpotqa_drafting": 9.611000703530008
+      },
+      "pooled_mean_s": 13.22588943186058,
+      "reduction_vs_no_speculation_pct": 6.220157080714317
+    },
+    "quota_guard": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 9.666178200000001,
+        "tau_bench_retail": 39.74111144444444,
+        "hotpotqa_drafting": 9.561665315979436
+      },
+      "pooled_mean_s": 13.192001714787471,
+      "reduction_vs_no_speculation_pct": 6.460442227538065
+    },
+    "slack_guard": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 9.7100876,
+        "tau_bench_retail": 39.78850522222222,
+        "hotpotqa_drafting": 9.692510088797244
+      },
+      "pooled_mean_s": 13.258227631297993,
+      "reduction_vs_no_speculation_pct": 5.990858984797409
+    },
+    "history_full": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 9.765694,
+        "tau_bench_retail": 40.519293960495105,
+        "hotpotqa_drafting": 9.794771034460819
+      },
+      "pooled_mean_s": 13.405335452836006,
+      "reduction_vs_no_speculation_pct": 4.947772357836822
+    },
+    "jev_full": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 9.8424608,
+        "tau_bench_retail": 40.89483019208861,
+        "hotpotqa_drafting": 9.619193173052636
+      },
+      "pooled_mean_s": 13.45380707416546,
+      "reduction_vs_no_speculation_pct": 4.60407819210692
+    },
+    "jev_own": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 11.210571999999999,
+        "tau_bench_retail": 40.8981443861626,
+        "hotpotqa_drafting": 9.826864169077806
+      },
+      "pooled_mean_s": 14.368327395298651,
+      "reduction_vs_no_speculation_pct": -1.88044388893851
+    },
+    "calibrated_jev_full": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 9.839867,
+        "tau_bench_retail": 41.04423466239707,
+        "hotpotqa_drafting": 9.893006396926104
+      },
+      "pooled_mean_s": 13.538811690059774,
+      "reduction_vs_no_speculation_pct": 4.00134220470486
+    },
+    "calibrated_jev_own": {
+      "per_workload_mean_s": {
+        "hotpotqa_admission": 10.1030768,
+        "tau_bench_retail": 40.989506910970384,
+        "hotpotqa_drafting": 9.817962740403635
+      },
+      "pooled_mean_s": 13.679240593365922,
+      "reduction_vs_no_speculation_pct": 3.0056132927684276
+    }
+  }
+}

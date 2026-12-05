@@ -14,6 +14,7 @@ from quota_spec.multi_agent import ObservedEvents, parser, run
 from quota_spec.policies import NoSpeculation, SlackGuard
 from quota_spec.quota_speculation import (
     TARGETED_MARKER,
+    direct_thought_comparison_prompt,
     parse_queries,
     targeted_prompt,
     targeted_quota_prompt,
@@ -21,6 +22,75 @@ from quota_spec.quota_speculation import (
 
 
 class FastSpecFixesTests(unittest.IsolatedAsyncioTestCase):
+    def test_non_guard_live_policies_gate_drafts_before_inference(self):
+        now = 0.0
+        for policy in (
+            "current_capacity",
+            "fixed_reserve",
+            "usage_reserve",
+            "history_full",
+            "jev_full",
+            "jev_own",
+        ):
+            with self.subTest(policy=policy):
+                now = 0.0
+                events = ObservedEvents(clock=lambda: now)
+                coordinator = ContextCoordinator(events, capacity=6, window_s=3.0, policy=policy)
+                events.coordinator = coordinator
+                events.emit("episode_started", episode="a", question="Q")
+                self.assertEqual(coordinator.optional_generation_width("a", 2), 2)
+                for _ in range(6):
+                    self.assertTrue(coordinator.quota.consume(now))
+                self.assertEqual(coordinator.optional_generation_width("a", 2), 0)
+                now = 2.9
+                self.assertEqual(coordinator.optional_generation_width("a", 2), 1)
+
+    def test_generated_search_uses_first_upcoming_duration_for_repeated_title(self):
+        def provider(state, step, *, context):
+            queries = ["Alpha"] if context["target_step"] == 1 else []
+            return {"queries": queries, "latency_s": 0.1}
+
+        def search(duration):
+            return {
+                "tool": "search",
+                "query": "Alpha",
+                "action": "Search[Alpha]",
+                "actor_duration_s": 1.0,
+                "tool_duration_s": duration,
+                "observed_excerpt": "",
+                "window": None,
+            }
+
+        tape = {"task_id": "a", "question": "Q", "answer": "A", "steps": [search(2), search(7)]}
+        run = FrozenReplay(
+            [tape],
+            10,
+            3,
+            step0_generation=True,
+            generation_provider=provider,
+            speculative_duration_s=9,
+            requested_width=1,
+        ).run(SlackGuard())
+        started, finished = [
+            event["time_s"]
+            for event in run["events"]
+            if event["event"] in {"search_started", "search_finished"} and event["speculative"]
+        ]
+        self.assertAlmostEqual(finished - started, 2.0)
+
+    def test_matched_direct_prompts_change_only_the_current_thought(self):
+        args = ("", "Question: Q\n", 2, 2, "Search[Alpha]", ["Search[Alpha]"])
+        baseline = direct_thought_comparison_prompt(*args)
+        with_thought = direct_thought_comparison_prompt(
+            *args, in_flight_thought="Check Alpha first."
+        )
+        self.assertIn("Return no guess if the next title depends on a search result", baseline)
+        self.assertIn("propose up to 2 distinct", baseline)
+        self.assertEqual(
+            with_thought.replace("In-flight Thought 1: Check Alpha first.\n", "", 1),
+            baseline,
+        )
+
     def test_slack_guard_bounds_required_only_pressure_and_enforces_rank_margin(self):
         guard = SlackGuard()
         owner = AgentState("a", 0.5, 0, "thinking", 0.0)
@@ -52,17 +122,16 @@ class FastSpecFixesTests(unittest.IsolatedAsyncioTestCase):
                 ),
                 rank=1,
             )
-            # Force spec_in_window=0 for next window simulation if admitted
-            guard_req.spec_in_window = 0
+            self.assertEqual(guard_req.spec_in_window, 0)
         self.assertLessEqual(guard_req.pressure, guard_req.req_only_cap)
 
         # Speculation-blamed saturation tightens up to pressure_cap (not capacity=12).
         guard_spec = SlackGuard()
-        for w in range(1, 10):
-            guard_spec.spec_in_window = 2
+        for w in range(10):
+            guard_spec.record_speculative_dispatch(w)
             guard_spec.observe_wait(0.3)
-            guard_spec._sync_window(12, 3.0, w * 3.0 + 0.1)
-        self.assertLessEqual(guard_spec.pressure, guard_spec.pressure_cap)
+        guard_spec._sync_window(12, 3.0, 30.1)
+        self.assertEqual(guard_spec.pressure, guard_spec.pressure_cap)
 
     def test_slack_guard_admit_width_allows_step0_and_blocks_deep_queue_near_refill(self):
         guard = SlackGuard()
@@ -147,6 +216,10 @@ class FastSpecFixesTests(unittest.IsolatedAsyncioTestCase):
         admitted = await c.admit_candidate("a", "Early query", lambda: True)
         await task
         self.assertTrue(admitted)
+        self.assertEqual(c.slack_guard.spec_in_window, 0)
+        self.assertTrue(c.claim_candidate("a", "Early query"))
+        self.assertFalse(c.claim_candidate("a", "Early query"))
+        self.assertEqual(c.slack_guard.spec_in_window, 1)
 
     def test_frozen_replay_step0_generation_charges_latency_and_cost(self):
         tape = {
@@ -185,7 +258,10 @@ class FastSpecFixesTests(unittest.IsolatedAsyncioTestCase):
             ],
         }
 
+        requested_windows = []
+
         def provider(state, step, *, context=None):
+            requested_windows.append(context["target_step"])
             if context["target_step"] == 1:
                 return {"queries": ["First"], "latency_s": 0.2, "cost_usd": 0.0005}
             if context["target_step"] == 2:
@@ -193,7 +269,7 @@ class FastSpecFixesTests(unittest.IsolatedAsyncioTestCase):
             return {"queries": [], "latency_s": 0.1, "cost_usd": 0.0002}
 
         base = FrozenReplay([tape], 100, 30, max_active_agents=1).run(NoSpeculation())
-        spec = FrozenReplay(
+        replay = FrozenReplay(
             [tape],
             100,
             30,
@@ -210,13 +286,22 @@ class FastSpecFixesTests(unittest.IsolatedAsyncioTestCase):
             generation_trigger="request",
             retry_candidates=True,
             release_on_answer=True,
-        ).run(SlackGuard())
+        )
+        guard = SlackGuard()
+        spec = replay.run(guard)
         # Step 0 hides 0.3s of Step 1 search (0.8 - (0.5 - 0.2) = 0.5 remaining), Step 1 hides 0.3s of Step 2!
         self.assertLess(spec["metrics"]["mean_completion_s"], base["metrics"]["mean_completion_s"])
         self.assertEqual(spec["metrics"]["cache_hits"], 2)
         self.assertAlmostEqual(spec["metrics"]["draft_cost_usd"], 0.0012, places=6)
         self.assertEqual(spec["metrics"]["draft_calls"], 3)
         self.assertEqual(spec["metrics"]["draft_abstained"], 1)
+        self.assertEqual(guard.spec_in_window, spec["metrics"]["speculative_calls"])
+
+        requested_windows.clear()
+        restricted = replay.run(SlackGuard(), generation_windows={("t1", 0), ("t1", 2)})
+        self.assertEqual(requested_windows, [1, 3])
+        self.assertEqual(restricted["metrics"]["draft_calls"], 2)
+        self.assertEqual(restricted["metrics"]["draft_abstained"], 1)
 
     def test_targeted_prompts_include_thought_and_parse_abstention(self):
         p1 = targeted_prompt(
