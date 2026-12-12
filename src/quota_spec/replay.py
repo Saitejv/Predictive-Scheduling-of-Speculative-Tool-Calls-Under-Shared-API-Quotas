@@ -95,9 +95,12 @@ class Replay:
         forced: dict[DecisionKey, bool] | None = None,
         decide: Callable[[Observation, DecisionKey, dict], bool] | None = None,
         pre_gate=False,
+        legacy_guard_feedback=False,
     ) -> ReplayResult:
         started = time.perf_counter()
         policy = policy or NoSpeculation()
+        # Older Retail runs never notified adaptive guards of required waits.
+        observe_wait = None if legacy_guard_feedback else getattr(policy, "observe_wait", None)
         record_dispatch = getattr(policy, "record_speculative_dispatch", None)
         forced = forced or {}
         quota = FixedWindowQuota(self.capacity, self.window_s)
@@ -244,6 +247,8 @@ class Replay:
                 delay = now - ready
                 waits.append(delay)
                 waiting[tid] += delay
+                if delay > 0 and observe_wait is not None:
+                    observe_wait(delay)
                 ex = start(tid, step.required, step.duration_s, False)
                 ex.used = True
                 ex.waiters.append((tid, index, ready))

@@ -14,7 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 from unittest.mock import patch
 
-from replay_admission_policies import verify_fixed_work
+from replay_admission_policies import SEEDS, SETTINGS, verify_fixed_work
 
 from quota_spec.admission import AdmissionConfig, PredictiveAdmission
 from quota_spec.artifacts import source_hashes, write_json
@@ -32,14 +32,6 @@ from quota_spec.policies import (
 from quota_spec.probability_calibration import ProbabilityCalibration
 from quota_spec.tape_forecasts import TapeBankPredictor, TapeHistory
 
-SETTINGS = (
-    ("native_8_workers", 8, 12, 3, None),
-    ("native_4_workers", 4, 12, 3, None),
-    ("tight_4_workers", 4, 6, 4, None),
-    ("slow_4_workers", 4, 8, 5, 3.0),
-    ("slow_8_workers", 8, 12, 3, 3.0),
-)
-SEEDS = (248, 249, 250, 251, 252)
 MAX_GENERATION_STEP = 4
 DIRECT_BANK = "direct_w2"
 TARGETED_BANK = "targeted_w1_high"

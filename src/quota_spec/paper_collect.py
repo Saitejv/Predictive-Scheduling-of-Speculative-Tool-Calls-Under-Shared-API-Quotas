@@ -26,6 +26,7 @@ from .paper import (
     working_directory,
 )
 from .search import sha256_json
+from .upstream import HOTPOT_MAX_STEPS
 from .workload import dump_tasks
 
 TOOL_FIELDS = ("page", "obs", "lookup_keyword", "lookup_list", "lookup_cnt", "steps", "answer")
@@ -159,7 +160,7 @@ def collect(
         "indices": indices,
         "width": width,
         "enforce_width": enforce_width,
-        "max_steps": 7,
+        "max_steps": HOTPOT_MAX_STEPS,
         "source_sha256": source_hashes(),
         "upstream": json.loads((root / "upstream.json").read_text()),
         "protocol": "Observation speculation; original ReAct actions; normalized replay retains first Search candidate",

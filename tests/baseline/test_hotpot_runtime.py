@@ -54,6 +54,37 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         ):
             return await runtime.episode(1, "Fixture?", "mock answer", mode, "mock")
 
+    async def test_step_limit_forces_empty_answer_only_after_budget(self):
+        runtime = Runtime(
+            self.module, MockChat(), MockSearch(self.events), self.events, "Examples", max_steps=2
+        )
+        row = await runtime.episode(1, "Fixture?", "mock answer", "sequential", "mock")
+        self.assertIsNone(row["failure"])
+        self.assertEqual(len(row["trajectory"]), 2)
+        self.assertTrue(row["forced_finish"])
+        self.assertEqual(row["answer"], "")
+        with self.assertRaises(ValueError):
+            Runtime(
+                self.module,
+                MockChat(),
+                MockSearch(self.events),
+                self.events,
+                "Examples",
+                max_steps=0,
+            )
+
+    async def test_failed_actor_is_not_a_step_limit(self):
+        class BrokenChat(MockChat):
+            async def call(self, prompt, role, episode, step):
+                if step == 2:
+                    raise RuntimeError("Failed after first action")
+                return await super().call(prompt, role, episode, step)
+
+        row = await self.episode(chat=BrokenChat(), mode="sequential")
+        self.assertIsNotNone(row["failure"])
+        self.assertEqual(len(row["trajectory"]), 1)
+        self.assertFalse(row["forced_finish"])
+
     async def test_live_generation_budget_uses_progress_without_changing_authoritative_actions(
         self,
     ):
@@ -184,11 +215,11 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         events = ObservedEvents()
         coordinator = ContextCoordinator(events, capacity=4, window_s=30.0, policy="quota_guard")
         events.coordinator = coordinator
-        # Drain remaining quota with an active peer so rem_s >> eta_s and guard blocks rank=1.
-        events.emit("episode_started", episode="peer", question="Peer?")
-        coordinator.quota.consume(0.0)
-        coordinator.quota.consume(0.0)
-        coordinator.quota.consume(0.0)
+        # Two active peers protect the two remaining slots. The mock actor can
+        # still issue both required searches without sleeping through a refill.
+        for peer in ("peer1", "peer2"):
+            events.emit("episode_started", episode=peer, question="Peer?")
+            coordinator.quota.consume(0.0)
         runtime = Runtime(
             self.module,
             CountingDirectChat(),

@@ -118,6 +118,7 @@ def replay(tasks, settings, *, policies=POLICIES, pre_gate=False):
                         tool_time,
                         nonblocking=True,
                         pre_gate=pre_gate,
+                        legacy_guard_feedback=True,  # Preserve the original experiment.
                     )
                     for seed in settings["seeds"]
                 ]

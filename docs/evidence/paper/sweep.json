@@ -1,0 +1,84 @@
+{
+  "sweep_s": {
+    "6/4s, 0.1s": {
+      "no_speculation": 9.508497566225685,
+      "current_capacity": 10.194651955332388,
+      "usage_reserve": 9.518293006265022
+    },
+    "6/4s, 0.25s": {
+      "no_speculation": 9.883252830517595,
+      "current_capacity": 10.342684974269869,
+      "usage_reserve": 9.808417855352454
+    },
+    "6/4s, 0.5s": {
+      "no_speculation": 10.524164549333582,
+      "current_capacity": 10.606104708239364,
+      "usage_reserve": 10.229375026140769
+    },
+    "6/4s, 1s": {
+      "no_speculation": 11.824575023282813,
+      "current_capacity": 11.204414198882441,
+      "usage_reserve": 11.148798544046876
+    },
+    "6/4s, 2s": {
+      "no_speculation": 14.446301591092924,
+      "current_capacity": 12.82000937222554,
+      "usage_reserve": 12.963987047360497
+    },
+    "6/4s, 3s": {
+      "no_speculation": 17.071301591092926,
+      "current_capacity": 14.545718177941744,
+      "usage_reserve": 14.855963582028926
+    },
+    "6/4s, 5s": {
+      "no_speculation": 22.321301591092926,
+      "current_capacity": 18.49338528468317,
+      "usage_reserve": 18.902641949690004
+    },
+    "12/3s, 0.1s": {
+      "no_speculation": 9.458801591092916,
+      "current_capacity": 9.30927592963837,
+      "usage_reserve": 9.31030159109292
+    },
+    "12/3s, 0.25s": {
+      "no_speculation": 9.852551591092924,
+      "current_capacity": 9.480109214005205,
+      "usage_reserve": 9.482609214005207
+    },
+    "12/3s, 0.5s": {
+      "no_speculation": 10.508801591092924,
+      "current_capacity": 9.78088035982968,
+      "usage_reserve": 9.78588035982968
+    },
+    "12/3s, 1s": {
+      "no_speculation": 11.821301591092924,
+      "current_capacity": 10.474252537955762,
+      "usage_reserve": 10.482825035250716
+    },
+    "12/3s, 2s": {
+      "no_speculation": 14.446301591092924,
+      "current_capacity": 12.286808924456272,
+      "usage_reserve": 12.290381421751226
+    },
+    "12/3s, 3s": {
+      "no_speculation": 17.071301591092926,
+      "current_capacity": 14.259109275493392,
+      "usage_reserve": 14.259109275493392
+    },
+    "12/3s, 5s": {
+      "no_speculation": 22.321301591092926,
+      "current_capacity": 18.231762796856128,
+      "usage_reserve": 18.231762796856128
+    }
+  },
+  "tight_usage_savings_95pct_s": {
+    "no_speculation": [
+      0.10948101451048387,
+      0.3510538481911873
+    ],
+    "current_capacity": [
+      0.15710423281700966,
+      0.7388808985381552
+    ]
+  }
+}

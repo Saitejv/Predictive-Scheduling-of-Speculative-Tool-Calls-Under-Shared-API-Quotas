@@ -63,3 +63,15 @@ export:
 	$(PYTHON) -m quota_spec.stage_export $(EVIDENCE) --output $(EXPORT_OUTPUT)
 reference:
 	$(PYTHON) scripts/run_upstream_baseline.py --help
+
+# Timing-only paper reproductions use just the Python standard library.
+.PHONY: paper paper-oracle paper-checks paper-sensitivity
+paper:
+	PYTHONPATH=src $(PYTHON) scripts/replay_paper.py
+paper-oracle:
+	mkdir -p results
+	PYTHONPATH=src $(PYTHON) scripts/compare_instant_tools.py --public --output results/paper-oracle.json
+paper-checks:
+	PYTHONPATH=src $(PYTHON) scripts/replay_paper.py --sensitivity --output results/paper-checks.json
+paper-sensitivity:
+	PYTHONPATH=src $(PYTHON) scripts/paper_sensitivity.py

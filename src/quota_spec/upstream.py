@@ -16,6 +16,8 @@ from pathlib import Path
 
 from .artifacts import write_json
 
+# The pinned runner iterates range(1, n_steps_to_run), with an exclusive bound of 8.
+HOTPOT_MAX_STEPS = 7
 REVISION = "dc938b9ef7474caf07fe4ad16549c1fa8c7d268c"
 REPOSITORY = "https://github.com/naimengye/speculative-action"
 # Git blob IDs from the tree at REVISION. Preparing fixtures only needs raw file downloads.

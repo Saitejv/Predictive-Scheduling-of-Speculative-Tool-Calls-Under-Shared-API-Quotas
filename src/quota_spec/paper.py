@@ -21,6 +21,7 @@ from .telemetry import summarize_inference
 from .upstream import (
     FILES as FILES,
 )
+from .upstream import HOTPOT_MAX_STEPS
 from .upstream import (
     REPOSITORY as REPOSITORY,
 )
@@ -182,7 +183,7 @@ def run(args):
         "width": args.width,
         "backend": backend,
         "indices": indices,
-        "max_steps": 7,
+        "max_steps": HOTPOT_MAX_STEPS,
         "source_sha256": source_hashes(),
         "upstream": json.loads((root / "upstream.json").read_text()),
         "transport": "Original OpenRouter request parameters and original prompts",

@@ -21,7 +21,7 @@ from .artifacts import append_json, source_hashes, write_json
 from .capture import Capture, snapshot
 from .telemetry import summarize_inference
 from .transport import InvalidProviderResponse, LiveChat, OptionalExpired  # compatibility export
-from .upstream import REVISION, load_upstream, prepare, workload_indices
+from .upstream import HOTPOT_MAX_STEPS, REVISION, load_upstream, prepare, workload_indices
 from .wiki_http import WikiHTTP
 
 
@@ -172,7 +172,7 @@ class Runtime:
         search,
         events,
         base_prompt,
-        max_steps=7,
+        max_steps=HOTPOT_MAX_STEPS,
         capture=None,
         *,
         clock=None,
@@ -185,6 +185,8 @@ class Runtime:
         speculation_planner="legacy",
     ):
         self.module, self.chat, self.search, self.events = module, chat, search, events
+        if type(max_steps) is not int or max_steps < 1:
+            raise ValueError("max_steps must be a positive integer")
         self.base_prompt, self.max_steps = base_prompt, max_steps
         self.direct_examples = base_prompt.split("\nNow answer the question.", 1)[0]
         self.parser = module.HotPotQARun.__new__(module.HotPotQARun)
@@ -368,6 +370,7 @@ class Runtime:
         prefix = self.base_prompt + task_prefix
         cache, windows, window_tasks, trajectory = {}, [], [], []
         requested_queries = set()
+        forced_finish = False
         actor_phase = {"step": 0, "thinking": False}
         stats = {
             "cache_hits": 0,
@@ -881,6 +884,7 @@ class Runtime:
                 if done:
                     break
             if env.answer is None:
+                forced_finish = True
                 forced_before = snapshot(env)
                 env.step("finish[]")
                 previous = self.record(
@@ -946,9 +950,7 @@ class Runtime:
             **stats,
             "em": float(em) if backend == "http" and failure is None else None,
             "f1": f1 if backend == "http" and failure is None else None,
-            "forced_finish": bool(
-                trajectory and split_action(trajectory[-1]["action"])[0] != "finish"
-            ),
+            "forced_finish": forced_finish,
         }
         self.events.emit(
             "episode_drained",
@@ -1159,7 +1161,7 @@ async def run(args):
             "speculator": args.speculator,
             "indices": indices,
             "width": 3,
-            "max_steps": 7,
+            "max_steps": HOTPOT_MAX_STEPS,
             "max_usd": args.max_usd,
             "max_requests": args.max_requests,
             "request_timeout_s": getattr(args, "request_timeout_s", 180),

@@ -20,7 +20,7 @@ from .prediction import Forecast
 from .probability_calibration import ProbabilityCalibration
 from .tape_forecasts import TapeHistory, digest
 from .telemetry import summarize_inference
-from .upstream import REVISION, load_upstream, prepare, workload_indices
+from .upstream import HOTPOT_MAX_STEPS, REVISION, load_upstream, prepare, workload_indices
 
 
 class ObservedEvents(Events):
@@ -306,7 +306,7 @@ async def run(args):
                 "context_history_argument_key": "value",
                 "required_demand_counter": "offered_search_actions_including_cache_hits",
                 "quota_epoch": "batch_dispatch; setup excluded",
-                "max_steps": 7,
+                "max_steps": HOTPOT_MAX_STEPS,
                 "width": args.width,
                 "calibration_sha256": calibrated.artifact["sha256"] if calibrated else None,
                 "jev_pool_startup_s": pool_startup_s,

@@ -1,6 +1,15 @@
 name: Offline verification
 on: [push, pull_request]
 jobs:
+  paper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: make paper PYTHON=python
+      - run: make paper-oracle PYTHON=python
   lint:
     runs-on: ubuntu-latest
     steps:

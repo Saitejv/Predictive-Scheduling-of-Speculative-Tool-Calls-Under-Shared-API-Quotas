@@ -97,6 +97,10 @@ class QuotaGuard:
         if isinstance(min_reserve, bool) or not isinstance(min_reserve, int) or min_reserve < 0:
             raise ValueError("min_reserve must be a nonnegative integer")
         self.min_reserve = min_reserve
+        self.reset_feedback()
+
+    def reset_feedback(self):
+        """Start an independent replay group with its own quota clock."""
         self.pressure = 1.0
         self.last_window: int | None = None
         self.saw_saturation = False
@@ -214,7 +218,12 @@ class SlackGuard:
         self.min_reserve = min_reserve
         self.pressure_cap = float(pressure_cap)
         self.req_only_cap = float(req_only_cap)
-        self.pressure = float(init_pressure)
+        self.init_pressure = float(init_pressure)
+        self.reset_feedback()
+
+    def reset_feedback(self):
+        """Clear window state without discarding configured pressure limits."""
+        self.pressure = self.init_pressure
         self.last_window: int | None = None
         self.saw_saturation = False
         self.spec_in_window = 0

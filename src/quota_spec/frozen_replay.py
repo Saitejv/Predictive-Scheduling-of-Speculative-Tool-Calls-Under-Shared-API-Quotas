@@ -12,6 +12,7 @@ import json
 import math
 import random
 from collections import defaultdict, deque
+from functools import cache as memoize
 from pathlib import Path
 
 from .artifacts import write_json
@@ -455,6 +456,10 @@ class FrozenReplay:
                 push(wakeup, "refill", None)
             schedule_retry()
 
+        # Calls are immutable. Reuse validated identities across snapshots within
+        # this run instead of serializing the entire search history at every gate.
+        search_call = memoize(Call.search)
+
         def observed(tid, index, candidate):
             done = [e for e in executions if e["done"]]
             expected = sum(e["end_s"] - e["start_s"] for e in done) / len(done) if done else 1.0
@@ -494,13 +499,13 @@ class FrozenReplay:
                 tuple(
                     KnownExecution(
                         e["task_id"],
-                        Call.search(e["query"]),
+                        search_call(e["query"]),
                         e["end_s"] if e["done"] else max(now, e["start_s"] + expected),
                     )
                     for e in executions
                 ),
                 tuple(
-                    QueuedCall(t, Call.search(self.tapes[t]["steps"][i]["query"]), ready)
+                    QueuedCall(t, search_call(self.tapes[t]["steps"][i]["query"]), ready)
                     for t, i, ready in queue
                 ),
                 tuple(t for t in recent if t >= now - self.window_s),
@@ -509,7 +514,7 @@ class FrozenReplay:
                 now,
                 tid,
                 completed[tid],
-                Call.search(candidate["query"]),
+                search_call(candidate["query"]),
                 quota.remaining(now),
                 len(queue),
                 snapshot,
@@ -606,7 +611,7 @@ class FrozenReplay:
                 current[tid] = index  # bounded candidate age controls older windows
                 row = self.tapes[tid]["steps"][index]
                 histories[tid].append(
-                    Call.search(row["query"])
+                    search_call(row["query"])
                     if row["tool"] == "search"
                     else Call(row["tool"], json.dumps({"value": row["query"]}))
                 )

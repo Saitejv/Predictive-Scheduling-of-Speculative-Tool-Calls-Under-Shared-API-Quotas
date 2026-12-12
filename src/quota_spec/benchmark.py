@@ -208,10 +208,16 @@ def run_batches(
     future_informed=False,
     submitted_together=False,
     pre_gate=False,
+    legacy_guard_feedback=False,
+    draft_events=None,
 ):
     _, _, capacity, window, _, service = profile
     results = []
     for group in study_groups(tasks, profile, seed):
+        # Each group gets a fresh quota epoch. Reset only the adaptive guards,
+        # leaving forecast banks and cumulative billing counters shared.
+        if not legacy_guard_feedback and hasattr(policy, "reset_feedback"):
+            policy.reset_feedback()
         replay = Replay(
             group,
             capacity,
@@ -221,7 +227,9 @@ def run_batches(
             submitted_together=submitted_together,
         )
         results.append(
-            offline_reference(replay) if future_informed else replay.run(policy, pre_gate=pre_gate)
+            offline_reference(replay)
+            if future_informed
+            else replay.run(policy, pre_gate=pre_gate, legacy_guard_feedback=legacy_guard_feedback)
         )
     for result in results:
         dispatches = Counter(
@@ -235,6 +243,10 @@ def run_batches(
             for result in results
             for e in result.events
             if "decision_wall_s" in e
+        )
+    if draft_events is not None:
+        draft_events.extend(
+            e for result in results for e in result.events if e["event"] == "draft_started"
         )
     row = summarize(results)
     decision_events = [
