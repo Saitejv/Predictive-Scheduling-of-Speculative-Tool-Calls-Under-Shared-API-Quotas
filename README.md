@@ -77,3 +77,5 @@ For a small end-to-end demo with simulated replies, run `make indexed-offline OU
 ### Earlier experiments
 
 The [indexed QA guide](docs/INDEXED_QA.md) covers the original setup, optional paid services, Kev, arrival-aware admission and the local search experiment. The [proposal](CSE_585_Project_Proposal_oct_23.pdf), [poster](docs/poster.pdf) and [earlier evaluation notes](docs/POSTER_EVALUATION.md) document earlier stages. Historical handoffs and poster comparisons may use different models, policy versions, clocks or local-only inputs. Use the table above for the audited paper comparison.
+
+STARTING PAPER
