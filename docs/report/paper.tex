@@ -1,0 +1,372 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[letterpaper,left=.78in,right=.78in,top=.82in,bottom=.83in,headheight=14pt,headsep=13pt,footskip=25pt]{geometry}
+\usepackage{newtxtext,newtxmath,microtype,graphicx,booktabs,xcolor,fancyhdr,caption}
+\usepackage{titlesec}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{192F40}
+\definecolor{teal}{HTML}{006C79}
+\hypersetup{colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=teal,
+pdftitle={When Should Agents Speculate Under a Shared Tool Quota?},
+pdfauthor={Jack McClure, Saitej Velaga, Angela Li}}
+\setlength{\columnsep}{.26in}
+\setlength{\parindent}{1em}
+\setlength{\emergencystretch}{1.3em}
+\setlength{\textfloatsep}{11pt plus 2pt minus 3pt}
+\setlength{\floatsep}{10pt}
+\setlength{\intextsep}{10pt}
+\captionsetup{font=small,labelfont={bf,color=teal},labelsep=period,skip=5pt}
+\captionsetup[table]{position=top}
+\titleformat{\section}{\large\bfseries\color{ink}}{\textcolor{teal}{\thesection}}{.55em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{.55em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt plus 1pt minus 1pt}{3pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{teal}CSE 585\quad / \quad ADVANCED SCALABLE SYSTEMS}
+\fancyhead[R]{\sffamily\footnotesize\color{ink}UNIVERSITY OF MICHIGAN\quad / \quad FALL 2026}
+\fancyfoot[L]{\small\itshape\color{ink}McClure, Velaga, and Li}
+\fancyfoot[R]{\small\bfseries\color{teal}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+\newcommand{\tabstyle}{\small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}}
+\newcommand{\repo}{https://github.com/Saitejv/Predictive-Scheduling-of-Speculative-Tool-Calls-Under-Shared-API-Quotas}
+\linespread{1.06}
+\raggedbottom
+\begin{document}
+\twocolumn[{
+\centering
+{\fontsize{21}{24}\selectfont\bfseries\color{ink}When Should Agents Speculate\\[1pt]Under a Shared Tool Quota?\par}
+\vspace{9pt}
+{\large Jack McClure\qquad Saitej Velaga\qquad Angela Li\par}
+\vspace{3pt}
+{University of Michigan\par}
+\vspace{13pt}
+}]
+\section*{Abstract}
+Starting a tool call early can hide its latency. Under a shared rate limit, the same call can also delay an agent that needs the last available slot. We built an asynchronous gateway and a trace-driven replay system to measure both effects. In one constrained HotpotQA workload, spending available slots on speculative searches hid 431\,ms of service per question but added 659\,ms of quota waiting. A policy that reserves slots according to recent demand reduced the added wait to 66\,ms. Across 112 questions, this policy reduced mean time to answer or termination by 4.1\% with recorded search durations and by 15.3\% with modeled three-second searches. Across the mixed settings the time reduction was 10.1\% at 5.1\% higher model cost. On 15 fixed Retail conversations it saved 8.1\% at 10.6\% higher cost under modeled tool times. A controlled sweep shows why the preferred policy changes with service time. A reserve helped at intermediate durations under tight quota, while more permissive admission won with slow tools. Costlier forecasts offered no consistent advantage.
+
+\section{Introduction}
+Suppose an agent is comparing the birthplaces of Marie Curie and Albert Einstein. As soon as it starts searching for Curie, a smaller model can guess that a search for Einstein will follow. If the guess is right, the agent may find its second result ready before it has finished interpreting the first. Even a partially completed search can save time.
+
+Now suppose two agents share a search API. The Einstein search consumes the last available slot, and the other agent requests a page a moment later. The second agent must wait for the next refill. The first agent might use the result exactly as predicted and still save less time than the second agent loses. A queue that gives required calls priority cannot recover capacity already spent.
+
+We observed this reversal on 80 multi-hop questions. With four workers and six search starts per four seconds, a permissive policy recorded 81 instances of reuse per order. A more selective policy, QuotaGuard, recorded only 62.6. Yet QuotaGuard finished each question half a second sooner on average. The gap is large enough to turn a regression against ordinary execution into a gain.
+
+\begin{figure}[t]
+\centering\includegraphics[width=\linewidth]{timeline.pdf}
+\caption{One slot remains at 3.0\,s. In the top schedule, A spends it on a prediction. B requests a required call at 3.2\,s and waits until 4.0\,s even though A's call finishes earlier. The bottom schedule saves the slot for B. Times are illustrative.}
+\label{fig:timeline}
+\end{figure}
+
+We hypothesized that an admission controller could improve completion time by forecasting peer demand before refill. That hypothesis has two parts. Other agents must create enough contention to justify protecting capacity, and forecasting their next calls must add information beyond what a simple reserve already captures. The experiments provide much stronger support for the first part.
+
+We make three contributions. First, we separate the decision to pay for a prediction from the decision to spend shared quota on a concrete call. Our gateway enforces required-call priority and permits exact reuse of both running and completed reads. Second, we replay recorded paths under matched submission orders and account separately for service hidden and waiting imposed. This identifies why a higher hit count can accompany worse performance. Third, we vary service time at fixed capacity, compare lightweight and forecast-based policies, and repeat the scheduling experiment on a stateful retail workload.
+
+The central result is conditional. Under tight quota, there is a range of service times for which protecting capacity beats both permissive speculation and turning speculation off. With more generous capacity or longer calls, declining an early read can leave useful overlap on the table. We quantify these regimes and the cost of predicting which calls to start. Our claims concern scheduling on recorded paths. An interactive model can generate different paths on successive runs.
+
+\section{Background and problem}
+\subsection{Speculative execution for agents}
+An agent alternates between generating an action, waiting for the environment, and deciding what to do next. The language model often generates a long explanation before it names a tool. The tool may then spend hundreds of milliseconds or several seconds retrieving a result. A cheap, early prediction lets these intervals overlap.
+
+Ye et al.\ introduce Speculative Actions, in which a faster model predicts future actions and the system commits a prediction when it matches the authoritative model's decision~\cite{ye}. We build on their HotpotQA environment and retain the actor's control over the action sequence. PASTE predicts concrete invocations from recurring patterns and coordinates speculative tool work with returning inference sessions~\cite{paste}. SPAgent adapts speculation to the search phase and can omit verification for selected steps~\cite{spagent}. Our experiments keep verification exact and fix the model work. This lets us study the consequence of allocating a scarce external call independently of changes in reasoning or GPU scheduling.
+
+The scope of a baseline matters here. We reproduced the original analysis on five public chess samples from the Speculative Actions repository~\cite{code}, obtaining a mean time reduction of 19.54\%. Its HotpotQA action-agreement experiment measures a different quantity. In our separate single-agent, quota-free HotpotQA check, mean time fell from 8.902 to 8.749\,s. We used a second implementation of the overlap calculation to check the event schedule. A correct guess can arrive too late to save time even without contention.
+
+\subsection{What a quota changes}
+Consider $K$ workers sharing an API that permits $C$ starts in each aligned window of length $W$. At time $t$ the next refill is
+\[
+ b(t)=W\bigl(\lfloor t/W\rfloor+1\bigr).
+\]
+A dispatch consumes one slot immediately. Completion or cancellation does not refund it. Unused slots expire at the boundary. This model makes the time of a decision important. Spending the last slot just before refill exposes a peer to a shorter potential wait than spending it at the beginning of the window.
+
+Yalcinkaya et al.\ study ordering interdependent agent requests behind an external rate limit~\cite{dag}. We hold the ordering of ready required calls first-in, first-out (FIFO). Our controller decides whether to add work before the agent has requested it. The problem persists even if all known requests have been served, because a peer may be generating its next action when the controller observes an empty queue (Figure~\ref{fig:timeline}).
+
+\lead{Opportunity for overlap.}
+Let an optional read start at $s$ and let the actor request that same read at $r\geq s$. For service duration $d$, the read hides $\min(d,r-s)$ of service relative to an immediate start at $r$. If the actor requests a different argument, this particular request benefits by zero. The actual effect on completion time also depends on the quota waits that change elsewhere in the schedule. Even the requesting agent may benefit from avoiding a future quota wait.
+
+\lead{Objective.}
+For a fixed ordered workload of $N$ tasks, let $a_i$ denote the time task $i$ acquires a worker and $f_i$ its answer or termination time. Our primary metric is
+\[
+ L=\frac{1}{N}\sum_{i=1}^{N}(f_i-a_i).
+\]
+A faster worker can start its next task sooner, shifting that task relative to refill. The simulation therefore recomputes starts as well as finishes. We also report required-call waiting, the 95th percentile of task time, batch completion and model charges. Worker-relative latency excludes time waiting for a worker. A batch of simultaneously submitted questions would experience that additional delay.
+
+\section{Design}
+\subsection{Two decisions on the path to reuse}
+The system has an authoritative actor, a drafter and a shared gateway. Each worker owns a task-local history and a map of early reads. The gateway owns the quota ledger and required queue. Optional work runs asynchronously while the actor thinks or waits for a tool. The actor does not receive the controller's guesses or a description of competing agents.
+
+\lead{Before drafting.}
+At task entry, the drafter can use the question alone. During a Search it can use completed turns and the current query. In the Curie example, both names are already visible. In a question asking for the birthplace of the author of a particular book, the author may be unknown until the first search returns. The prompt allows the drafter to abstain when the pending result is needed.
+
+Before starting this model call, the gateway estimates how many suggestions are worth requesting. It can suppress the call, request one title or allow two. The check uses current queue and quota state and can allow drafting just before refill, when the result is likely to arrive in the next window. The default lookahead is 0.85\,s, comprising a 0.6\,s draft estimate and 0.25\,s of slack. This check grants no future right to dispatch.
+
+\lead{At dispatch.}
+The Direct drafter proposes titles in rank order. A completed draft may be stale because the actor has already requested a title or another worker has spent the available capacity. The controller removes known calls and checks the queue, balance and policy again. If the required queue is nonempty or capacity is exhausted, eligible candidates can wait for another opportunity. The gateway rechecks eligibility before spending each slot, including after an asynchronous forecast returns.
+
+\lead{At demand.}
+An exact match for the same task either returns a completed result or attaches the actor to a running read. In the latter case the actor waits only for the remainder. Both count as reuse. Neither consumes a second slot. A miss joins the FIFO queue. The live runtime falls back to a required call if an early read fails. The task can release its worker at answer time while already started background work drains. Its quota charges remain in the ledger.
+
+\subsection{Admission rules}
+We compare six policies on both workloads. All speculative policies must yield to queued required calls. Let $q$ be the remaining balance. A reserve $R$ permits a start only when $q>R$. The gateway checks this inequality for each candidate, so two guesses can receive different decisions.
+
+\lead{No Speculation, Current Capacity and Fixed Reserve.}
+No Speculation generates no drafts. Current Capacity uses $R=0$ and spends any free slot that survives the checks. Fixed Reserve holds one slot throughout the window. Current Capacity still uses a draft precheck. We separately disable that check to measure what the dispatch rule accomplishes on its own.
+
+\lead{Usage Reserve.}
+Let $h=\min(t,W)$ be the available history since the experiment began and $D(t)$ the number of required calls observed over the past $h$ seconds. Compute
+\[
+ R_{\rm use}(t)=
+ \left\lceil\frac{D(t)}{\max(h,10^{-9})}\,[b(t)-t]\right\rceil .
+\]
+At startup the history is empty. A required action counts even if an early result satisfies it. Counting only cache misses would make a successful prefetch appear to reduce demand and could lead to more aggressive admission. The rule uses no model calls for forecasting. It assumes recent demand is a useful estimate of demand over the remaining window.
+
+\lead{QuotaGuard.}
+A peer is potentially active before refill if it is thinking or queued, or if the controller estimates that its running work will finish before refill. Let $P$ count these peers and let $u=(b(t)-t)/W$. QuotaGuard protects $\lceil P u p\rceil$ slots for the first guess, where $p$ is an adaptive pressure factor. For a second guess it adds $\max(2,\lfloor C/4\rfloor)$ slots. This makes a lower-ranked guess harder to launch under contention.
+
+Pressure starts at one. A required wait of at least 1\,ms raises the immediate effective pressure to at least two. At a subsequent window transition after saturation, the controller raises its stored pressure by the larger of 0.5 and half its current value, capped at $C$. Otherwise it reduces pressure by 0.25 down to 0.75. The intent is to react quickly to scarcity and relax protection gradually.
+
+\lead{SlackGuard.}
+Required traffic alone can saturate the API. SlackGuard tracks whether any speculative dispatch actually spent quota in the saturated window. It limits the pressure increase after required-only congestion and blends the peer estimate with recent demand. If the peer estimate is $E$ and the unrounded usage estimate is $U$, its first reserve is $\lceil(E+\max(E,U))/2\rceil$. The second candidate faces an additional margin of at least two slots or 40\% of capacity, rounded up.
+
+\subsection{Forecasting demand explicitly}
+We also tested whether predicting the next calls of individual agents improves the admission decision. The History policy estimates demand from development traces. The Jev variant uses recorded Jev 1.14 forecasts~\cite{jev}. The predictor estimates whether an agent will issue another call, whether the owner will reuse this candidate and whether calls will continue. Timing samples supply delays and service durations.
+
+For each decision, the controller samples 16 continuations and evaluates each twice, admitting and skipping the candidate under the same sampled demand. The full objective sums projected time savings across active agents. The owner objective scores only the requesting agent's gain, retaining the same simulated competition and risk check. Thus this comparison changes whose time the controller values. It does not remove all peer information from the predictor.
+
+We fit the history model and probability calibration using an earlier set of 20 development questions. Replay charges recorded forecast latency and model cost. Required work can proceed during prediction. A favorable prediction must still be actionable when it returns. This family of policies exposes a trade-off between the information a prediction contributes and the lead time it consumes.
+
+\section{Evaluation method}
+We ask three questions. Under what conditions does an early call slow the workload down? Does the scheduler need an explicit forecast of other agents' actions? How much latency can it remove on a different workload, and at what model cost?
+
+\subsection{Workloads and experimental controls}
+\lead{HotpotQA.}
+We recorded two disjoint sets of 80 and 32 questions from HotpotQA~\cite{hotpot}, a multi-hop question-answering dataset. GPT-6 Luna generated the authoritative actions. DeepSeek V4.1 Flash 1017 generated candidate searches. Only Search consumes the shared quota. Lookup navigates the task's current page and Finish submits an answer. We keep their local processing times in the simulation.
+
+The 80-question cohort tests admission with Direct. On the other 32 paths, we pair Direct with Direct + Thought. The latter includes the written Thought already emitted alongside the active Search. Both use the same two-title limit and instructions to skip a guess that needs an unseen result. At the first turn both see the question. The draft bank covers 255 eligible windows on the 80 paths and 109 per prompt on the 32 paths.
+
+\begin{table}[t]
+\caption{HotpotQA replay settings. Each row uses five orders on each cohort. The last two rows replace Search service with a constant for both required and speculative calls.}
+\label{tab:settings}
+\centering\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Search duration & Workers & Starts & Window (s)\\\midrule
+Recorded & 4 & 12 & 3\\
+Recorded & 8 & 12 & 3\\
+Recorded, tight & 4 & 6 & 4\\
+3 seconds & 4 & 8 & 5\\
+3 seconds & 8 & 12 & 3\\\bottomrule
+\end{tabular*}
+\end{table}
+
+The seven-action limit follows the upstream runner's loop from one through seven~\cite{code}. Search, Lookup and Finish each count as actions. If the actor has yet to submit an answer at that point, the environment closes with an empty answer. This affected 14 of 80 and 4 of 32 paths. A separate budget permits drafting at entry and after searches among the first four actions. Accepted work can survive beyond that budget.
+
+Table~\ref{tab:settings} lists the five settings. A worker takes another question when its current task terminates, sharing a continuous quota clock across the cohort. We shuffle the questions with seeds 248 through 252 and match orders across policies. We use 50 orders, including these five, for a separate sensitivity study in the tight setting.
+
+\lead{Retail.}
+We use 15 scripted conversations with metered calls from the Retail domain of $\tau$-bench~\cite{retail}. The actor can use 16 tools. We restrict the drafter to six read-only operations, such as fetching an order or product. A call's identity includes the tool, its arguments and a version of the store. A mutation changes the version, so a previous read cannot supply a post-update result. Dialogue transitions consume no quota and have zero modeled tool duration.
+
+Each order divides the conversations into independent bursts of four, four, four and three. We reset the quota clock and adaptive feedback for each burst. The nine settings cross 4, 8 or 12 calls per five seconds with 0.25, 2 or 3\,s of metered service. We average over seeds 7, 17, 27, 37 and 47. This tests transfer to a different action space and arrival model. It does not isolate the effect of changing the action space alone.
+
+\subsection{Paired replay and accounting}
+We use a discrete-event simulation to replay the actor's recorded dependencies. Each action becomes ready only after its preceding action and actor generation have completed. We hold the actor's requests, answers, generation times and available drafts constant across admission rules. Each policy can change when work starts, whether a draft is requested, which results are reused and when workers become available. At a reduced width the replay truncates the recorded list and retains the original draft time and charge. A fresh narrower prompt might behave differently.
+
+For recorded Search, an early guess matching a future query receives the duration of its first corresponding upcoming search. A guess with no such observation receives the cohort median, 415\,ms for the 80 and 369\,ms for the 32. The simulator needs a service time to schedule completion. Policies receive no future query labels or actual unfinished durations. They can estimate remaining work from observed completions. The duration assignment assumes that issuing a read earlier does not change its service time. We relax dependence on this assumption by varying a common duration in a separate experiment.
+
+We check the quota in each window, the peak number of active workers and the sequence and elapsed generation time of every actor action. We retain the time of started drafts even when they produce no usable suggestion. The bill adds recorded actor charges, started drafts and any forecast charges. It excludes tool fees and one-time collection and calibration expenses. Time and cost have different denominators. We report seconds per task and dollars per replayed cohort.
+
+Within a cohort we average the five orders per setting, then give each setting equal weight. We weight the two prompts equally on the 32 paths before combining cohort means in the ratio $80:32$. We sum the average bills for the two cohorts. All percentage reductions use unrounded times. This weighting defines a particular experimental mix. We separately report the recorded and modeled settings to show its influence.
+
+\section{Results}
+\begin{table*}[t]
+\centering
+\caption{Matched admission comparison on the 80 Direct paths. Entries are mean seconds per question across five orders. Bold marks the lowest observed mean in each setting after rounding. Small differences do not establish a reliable ranking.}
+\label{tab:profiles}
+\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+Search & Workers and quota & None & Current & Fixed & Usage & QuotaGuard & SlackGuard\\\midrule
+Recorded & 4 workers, 12/3\,s & 10.461 & \textbf{9.803} & \textbf{9.803} & 9.804 & 9.808 & 9.838\\
+Recorded & 8 workers, 12/3\,s & 10.461 & 9.925 & \textbf{9.914} & 9.966 & 9.946 & 9.956\\
+Recorded & 4 workers, 6/4\,s & 10.474 & 10.702 & 10.370 & 10.254 & \textbf{10.202} & 10.217\\
+3 seconds & 4 workers, 8/5\,s & 17.071 & \textbf{14.353} & 14.496 & 14.641 & 14.713 & 15.203\\
+3 seconds & 8 workers, 12/3\,s & 17.071 & \textbf{14.328} & 14.369 & 14.407 & 14.539 & 14.878\\
+\bottomrule
+\end{tabular*}
+\end{table*}
+\subsection{When more reuse costs time}
+Table~\ref{tab:profiles} compares all six policies on the same 80 paths with Direct drafting. With four workers and 12 calls per three seconds, the first four speculative policies finish within 5\,ms of one another. Changing to six calls per four seconds separates them by half a second. We start with this tight setting. Without speculation the mean is 10.474\,s. Current Capacity starts 175.6 early searches per order, of which 94.6 go unused. It obtains 81 hits and takes 10.702\,s. QuotaGuard starts 116.2, leaves 53.6 unused and finishes in 10.202\,s. What accounts for the 500\,ms difference?
+
+\begin{figure}[t]
+\centering\includegraphics[width=.99\linewidth]{decomposition.pdf}
+\caption{Time saved against no speculation in the tight 80-question profile. The right bar gives the reduction in exposed service. The left bar gives the additional required wait. The dot and signed number give the net change.}
+\label{fig:terms}
+\end{figure}
+
+For each policy $p$, write $Q_p$ for mean total quota wait on the required path of a question and $S_p$ for mean exposed Search service after reuse. The actor and local actions contribute the same time to every paired path. Subtracting from the baseline, indexed by 0, gives the accounting identity
+\begin{equation}
+ L_0-L_p=(S_0-S_p)-(Q_p-Q_0).
+ \label{eq:balance}
+\end{equation}
+A hit that joins an unfinished call contributes its remaining service to $S_p$. A completed hit contributes zero. Both carry zero required quota wait. Because the 80 paths contain 210 required searches, multiplying mean wait per search by $210/80$ gives $Q_p$. We recover the change in exposed service from the paired elapsed times and waits. This calculation attributes elapsed time to components without assuming that individual delays are independent.
+
+Figure~\ref{fig:terms} resolves the apparent contradiction. Current Capacity hides 431\,ms of service per question, more than any reserve shown. But mean wait per required search goes from 5 to 256\,ms. Across all searches this adds 659\,ms per question. QuotaGuard hides only 324\,ms and adds 52\,ms of waiting. Giving up about 107\,ms of overlap avoids about 608\,ms of extra waiting. Usage Reserve makes a similar trade, hiding 285.5\,ms and adding 65.5\,ms.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=.97\textwidth]{sweep.pdf}
+\caption{Effect of changing Search duration alone on 80 Direct paths with four workers. Each point averages five orders. Positive values indicate shorter mean task time than no speculation. Under tight capacity, the cost of spending slots dominates for short calls. With 12 calls per three seconds, the two policy curves nearly coincide.}
+\label{fig:sweep}
+\end{figure*}
+
+\lead{Order sensitivity.}
+Table~\ref{tab:orders} separates two kinds of robustness. On the 80 paths, every reserve policy beats no speculation in all 50 orders. Usage Reserve also lowers the mean of the within-order 95th percentiles from 24.916 to 24.367\,s. Its mean time to the last answer or termination falls from 218.990 to 213.922\,s. The improvement in worker-relative time therefore accompanies earlier batch completion.
+
+\begin{table}[t]
+\caption{Tight quota with Direct, 50 orders per cohort. Wins count orders with lower mean seconds than no speculation. The same paths appear in all orders.}
+\label{tab:orders}
+\centering\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{80 questions}&\multicolumn{2}{c}{32 questions}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Policy & Mean & Wins & Mean & Wins\\\midrule
+No Speculation &10.471&---&7.921&---\\
+Current Capacity &10.667&2&8.915&0\\
+Fixed Reserve &10.332&50&8.420&0\\
+Usage Reserve &10.226&50&7.977&16\\
+QuotaGuard &10.204&50&7.930&24\\
+SlackGuard &10.201&50&7.918&29\\\bottomrule
+\end{tabular*}
+\end{table}
+
+On the 32 paths, the same policies face a harder trade. Usage Reserve beats no speculation in only 16 orders and trails it by 56\,ms on average. SlackGuard's 3\,ms advantage is too small to support a general recommendation. The 32 paths issue 88 required searches over less elapsed time per task. Even the baseline spends 62\,ms waiting per search, compared with 4\,ms on the 80. This is consistent with higher contention before speculative work begins. The cohorts also differ in their actions and durations, so this comparison alone cannot identify a cause.
+
+We can examine the difference more closely using the original five orders. The 32 paths average 6.511\,s of actor work and 2.75 required searches each, compared with 9.196\,s and 2.625 searches on the 80. These paths concentrate slightly more search demand into substantially less actor time. In the 32-path tight setting, Usage Reserve starts only 13.8 early searches per order, of which 9.8 are reused. Applying Equation~\ref{eq:balance} with $88/32$ searches per question gives 112\,ms of service hidden and 139\,ms of extra wait. Even this selective policy spends more time on contention than it saves in service. Current Capacity hides 207\,ms but adds 1.316\,s of waiting.
+
+\lead{Question sensitivity.}
+To vary the workload itself, we draw 200 ordered samples of 80 whole questions with replacement from the 80 Direct paths. Each duplicate has an independent task ID and cache. We recompute the fallback duration and rerun the three schedules on the same draw. The central 95\% bootstrap interval for seconds saved by Usage Reserve is $[0.109,0.351]$ against no speculation and $[0.157,0.739]$ against Current Capacity. These exploratory intervals reflect the observed workload and ordering variation in this one profile. They do not describe the 32-question cohort or uncertainty in new provider timings.
+
+\subsection{Isolating tool service time}
+The four-worker slow setting in Table~\ref{tab:settings} changes both latency and quota relative to the tight recorded setting. To separate these effects, we fix four workers, reuse the same 80 paths and orders, and sweep both required and speculative Search duration from 100\,ms to 5\,s at each of two fixed quotas. We preserve all actor and draft times.
+
+With six calls per four seconds, the fastest of the three policies changes twice (Figure~\ref{fig:sweep}). At 100\,ms, no speculation takes 9.508\,s and Usage Reserve takes 9.518\,s. The latter is effectively tied but incurs an extra model bill. Current Capacity takes 10.195\,s. At 500\,ms, Usage Reserve takes 10.229\,s, beating both no speculation at 10.524\,s and Current Capacity at 10.606\,s. With 3\,s searches, Current Capacity wins at 14.546\,s against 14.856\,s for Usage Reserve and 17.071\,s without speculation.
+
+Longer calls have two effects. A correct guess can hide more service, and a worker waiting for a long call issues its next request later. Both reduce the relative penalty of aggressive admission. With 12 calls per three seconds, Current Capacity helps even at 100\,ms and tracks Usage Reserve closely throughout the sweep. The crossings describe this workload. Their locations can shift with the mix of tasks.
+
+\subsection{What does a better prediction buy?}
+\begin{table}[t]
+\caption{HotpotQA, all 112 paths. Recorded averages the three measured-service settings. Mixed adds two modeled settings. Cost is the change in model charges relative to \$0.16326 for the full cohort. Forecast results use archived predictions.}
+\label{tab:qa}
+\centering\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Policy & Recorded (s) & Mixed (s) & Cost \\\midrule
+No Speculation & 9.698 & 12.383 & ---\\
+Current Capacity & 9.506 & 11.194 & +5.37\%\\
+Fixed Reserve & 9.369 & 11.141 & +5.36\%\\
+Usage Reserve & 9.301 & 11.139 & +5.10\%\\
+QuotaGuard & 9.278 & 11.166 & +5.49\%\\
+SlackGuard & 9.295 & 11.340 & +5.48\%\\\midrule
+History, full & 9.428 & 11.473 & +6.03\%\\
+Jev, owner & 9.385 & 11.275 & +33.76\%\\
+Jev, full & 9.335 & 11.293 & +36.39\%\\
+Calibrated, owner & 9.443 & 11.596 & +39.13\%\\
+Calibrated, full & 9.488 & 11.674 & +40.36\%\\\bottomrule
+\end{tabular*}
+\end{table}
+
+\lead{Speculation versus admission.}
+Table~\ref{tab:qa} separates the benefit of speculation from the smaller differences among reserve policies. Usage Reserve saves 1.245\,s per question against no speculation, 55\,ms against Current Capacity and just 2.4\,ms against Fixed Reserve. Restricting both cohorts to Direct yields 11.148 and 11.150\,s for Usage and Fixed respectively. The near tie survives removal of the second prompt.
+
+The largest influence on the pooled percentage is service time. With recorded Search, Usage Reserve reduces mean time from 9.698 to 9.301\,s (4.09\%). With three-second searches it reduces 16.411 to 13.895\,s (15.34\%). The mixed reduction is 10.05\%. In the recorded settings QuotaGuard has the lowest mean among the six lightweight policies. The few milliseconds separating several policies give little reason to favor a more complex implementation on the pooled score alone.
+
+\lead{Demand forecasts.}
+An earlier 80-question study with a two-stage generator first encouraged us to pursue demand prediction. At four workers and 12 calls per three seconds, calibrated admission took 6.067\,s compared with 6.164\,s without speculation and 6.749\,s under unrestricted admission. But a tuned fixed reserve took 6.063\,s. The apparent advantage depended on the comparator even in this favorable setting.
+
+In the final model pairing, full-objective Jev costs 36.39\% more than no speculation and reduces mean time by 8.80\%. Usage Reserve costs 5.10\% more and saves 10.05\%. The owner objective slightly improves Jev's pooled time, although full-objective Jev wins their tight 80-question comparison, 10.248 versus 10.282\,s. The results leave open whether a cheaper forecast trained for these workloads could help. They show that a forecast must cover its own inference cost and still leave enough time to act.
+
+\lead{Draft precheck.}
+Disabling the precheck while keeping dispatch admission in place tests a separate source of improvement. On the original five tight orders of 80 paths, Fixed Reserve rises from 10.370 to 10.785\,s, crossing the 10.474\,s baseline. Usage Reserve moves from 10.254 to 10.244\,s. Current Capacity deteriorates from 10.702 to 11.585\,s. Limiting the number of available guesses matters most here for the less restrictive dispatch rules. This ablation jointly removes width reduction and suppression. It cannot assign the change to either operation in isolation.
+
+\lead{Prompt information.}
+On 109 matched windows, Direct predicts the next search exactly 41 times. Adding the current written Thought raises that count to 42. The corresponding counts of guesses available in time are 39 and 42. We score the next Search even if an intermediate action is a local Lookup. For timeliness, the measured draft latency must be shorter than the time until that Search on the recorded path, including the pending tool's service and intervening actor and local work. This test ignores subsequent admission and quota waits. The extra text rarely changes whether a match exists. The timing difference also illustrates why an exact match, an early enough match and a reused execution are distinct measurements.
+
+\lead{Giving the drafter peer information.}
+We also tried moving the contention decision into the query prompt. In a separate development study, a Gemini 2.5 Flash planner received either quota state and worker counts alone or the same information plus peers' observed progress, actions and results. The planner generated fresh queries for 16 fixed questions in two orders per setting. Here we measured time from simultaneous submission, including waiting for a worker. With 100\,ms searches and eight workers at 12 calls per three seconds, adding peers reduced mean time from 7.53 to 7.15\,s. No speculation still finished in 6.74\,s. With four workers at eight calls per five seconds, adding peers raised the mean from 16.46 to 17.50\,s. These small trials motivated keeping the quota check at dispatch, where it can act on a current balance even when the model's input is stale.
+
+\subsection{Transfer to Retail and model cost}
+\begin{table}[t]
+\caption{Mean seconds per Retail conversation. Each service column averages three quotas and five orders. The last column averages all nine settings.}
+\label{tab:retail}
+\centering\tabstyle
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Policy & 250\,ms & 2\,s & 3\,s & All \\\midrule
+No Speculation &33.932&43.797&49.664&42.464\\
+Current Capacity &33.259&38.833&43.779&38.624\\
+Fixed Reserve &33.262&39.111&44.050&38.808\\
+Usage Reserve &33.254&39.426&44.348&39.009\\
+QuotaGuard &33.218&39.326&44.184&38.909\\
+SlackGuard &33.259&39.419&44.229&38.969\\\bottomrule
+\end{tabular*}
+\end{table}
+
+Retail reproduces the dependence on tool duration. Holding the policy fixed across workloads, Usage Reserve saves 3.455\,s per conversation (8.14\%) and increases model cost from \$0.12327 to \$0.13630 (10.57\%). Current Capacity has the fastest mean overall (Table~\ref{tab:retail}). At 250\,ms, the advantage of a reserve is small when averaged across quotas. In the most constrained 250\,ms setting, QuotaGuard takes 34.529\,s against 34.680\,s for Current Capacity. With slower service the permissive policy leads by a larger margin.
+
+Changing the drafter changed the bill substantially. On the same Retail actor paths under Usage Reserve, a Gemini 3.5 Flash-Lite drafter reduced time by 6.10\% at 151.62\% added model cost. DeepSeek reduced time by 8.14\% at 10.57\% added cost. The two configurations started similar numbers of drafts per replay, 170.7 and 169.2. The price difference arose mainly from the recorded cost per request. Provider pricing, input length and cache use all affect that cost.
+
+DeepSeek's early calls had a lower reuse fraction (87.6\% versus 93.4\%), yet its draft bank contained 57 timely exact next calls compared with 52 for Gemini. A model that rarely guesses may achieve high precision while missing opportunities. A policy that launches many useful guesses may still impose excessive wait. Both observations argue for reporting the bill and elapsed time alongside reuse.
+
+\subsection{How much latency remains removable?}
+\begin{figure}[t]
+\centering\includegraphics[width=.99\linewidth]{headroom.pdf}
+\caption{Mean seconds per task under the mixed workloads. Each bar spans the no-speculation time. Dark segments give the instant-tool floor, light segments the gap still exposed under Usage Reserve, and teal segments the time it saves.}
+\label{fig:floor}
+\end{figure}
+We replay the actor paths with all tool durations set to zero, first with the original quota and then with enough slots to eliminate waiting. Neither reference drafts calls. The second leaves only the recorded actor time. If $F$ is that floor, the fraction of the removable gap closed by policy $p$ is $(L_0-L_p)/(L_0-F)$.
+
+On HotpotQA the instant reference with quota takes 8.506\,s and the floor is 8.429\,s. Usage Reserve closes 31.5\% of the gap. On Retail the same references take 32.598 and 32.064\,s, and the fraction closed is 33.2\% (Figure~\ref{fig:floor}). A perfect next-call predictor would still need enough lead time and a free slot. The gap measures the potential value of eliminating tool delays, including delays that speculation alone may never remove.
+
+\section{Validity and limitations}
+\lead{Termination and quality.}
+The 18 forced terminations account for 96 of 298 required searches. Removing them from the workload would change contention for every policy. Instead we keep all 112 paths scheduled and score only the 94 that reached Finish, weighting the cohorts by 66 and 28. Mean time falls from 9.324 to 8.161\,s with Usage Reserve, a 12.47\% reduction. The gain persists on unforced paths.\newpage
+
+All 18 empty answers were incorrect. Testing a higher action limit would require fresh continuations of those paths. A normal Finish need not be correct either. In Retail, nine of the 15 recordings passed their fixture checks and none hit the action limit. Replay preserves answers by construction. It measures the time to execute the observed paths, including their mistakes.
+
+\lead{Live execution.}
+In a separate live check on 16 questions with eight workers and 12 calls per three seconds, Luna with Gemini 2.5 Flash-Lite drafting took 10.563\,s under Current Capacity and 9.181\,s under QuotaGuard, against 9.723\,s without speculation. The faster QuotaGuard mean coexisted with a longer batch, 29.263 versus 28.560\,s. Each arm generated fresh actions. This small check demonstrates that the runtime executes under contention, but it does not validate the final DeepSeek pairing or establish a causal live gain.
+
+\lead{Implementation checks.}
+Two measurement errors shaped the final protocol. An early collector paced submissions through a shared lock, so an optional request could delay a required model call before service began. We separated collection pacing from measured service and excluded the affected benchmark. In Retail, the original replay reset the quota between independent bursts but retained the guards' feedback state and failed to report required waits to them. Resetting both together and delivering those waits changed the QuotaGuard mean by 31\,ms and SlackGuard by 40\,ms. Table~\ref{tab:retail} uses the corrected implementation. The other four policies reproduced the original times in every setting.
+
+\lead{Generalization.}
+We reused some question IDs while developing policies. Reordering the same tasks tests contention sensitivity without providing independent new workloads. Forecast calibration used earlier traces, and provider service and prices may change. Counterfactual search durations ignore load-induced changes at the tool server. The model also assumes aligned windows. A token bucket that restores slots continuously would change the cost of taking the last one. Our conclusions concern these fixed workloads and quota semantics.
+
+\lead{What a deployment would need to measure.}
+A gateway can log a required call's ready time, start time and completion time separately. The first difference measures quota waiting. The second estimates service for future decisions. Sampling periods with drafting disabled would also give a reference for congestion caused by required traffic alone. Without such a reference, backing off whenever the system saturates risks suppressing useful calls during periods when the quota would bind anyway.
+
+\newpage
+\section{Conclusion}
+A useful early call can cost more in shared waiting than it hides in service. Under tight quota, reserving slots based on recent demand recovered most of the benefit of more elaborate admission rules at a small model premium. When calls were slow or capacity plentiful, permissive admission often won. A practical next step is to test a controller that uses observed required waiting and service time to decide when to disable drafting, reserve capacity or admit freely. Such a test should measure answer quality and tail time together on fresh live tasks.
+
+\lead{Reproducibility.}
+The \href{\repo/tree/36c5d06532bd4bb139ab1f95943edd889ef46bb3}{project repository} at revision \texttt{36c5d06} includes the code, timing fixtures and setup instructions. The command \texttt{make paper} reproduces the six non-forecast arms without API keys. The README lists the order, sensitivity and instant-tool commands. Opaque call identities preserve equality without disclosing prompts. Forecast comparisons use archived aggregates. Fresh collection and rescoring require the original model inputs.
+
+\par\smallskip\noindent
+{\footnotesize\raggedright\url{https://github.com/Saitejv/Predictive-Scheduling-of-Speculative-Tool-Calls-Under-Shared-API-Quotas}\par}
+
+\begingroup
+\small\raggedright
+\begin{thebibliography}{9}
+\setlength{\itemsep}{3pt}
+\bibitem{ye} N. Ye, A. Ahuja, G. Liargkovas, Y. Lu, K. Kaffes, and T. Peng. \href{https://arxiv.org/abs/2510.04371}{Speculative Actions: A Lossless Framework for Faster Agentic Systems}. arXiv:2510.04371, 2025, revised 2026.
+\bibitem{paste} Y. Sui et al. \href{https://arxiv.org/abs/2603.18897}{Parallelizing Tool Execution and LLM Generation for Low-Latency Agent Serving}. arXiv:2603.18897, 2026.
+\bibitem{spagent} Z. Huang et al. \href{https://arxiv.org/abs/2511.20048}{Reducing Latency of LLM Search Agent via Speculation-based Algorithm-System Co-Design}. arXiv:2511.20048, 2025.
+\bibitem{code} N. Ye et al. \href{https://github.com/naimengye/speculative-action/tree/dc938b9ef7474caf07fe4ad16549c1fa8c7d268c}{Speculative Actions source and evaluation artifacts}. GitHub, revision \texttt{dc938b9}.
+\bibitem{dag} B. Yalcinkaya, F. Henriksson, and A. De. \href{https://www.scs.stanford.edu/26wi-cs244c/proj/dag_sched_agent.pdf}{DAG-Aware Request Scheduling for LLM Agent Workloads Under External Rate Limits}. Stanford CS244c, 2026.
+\bibitem{jev} TypeSafe. \href{https://docs.typesafe.ai/primitives}{System One primitives for probabilistic questions}. API documentation.
+\bibitem{hotpot} Z. Yang et al. \href{https://aclanthology.org/D18-1259/}{HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering}. EMNLP, 2018.
+\bibitem{retail} S. Yao, N. Shinn, P. Razavi, and K. Narasimhan. \href{https://arxiv.org/abs/2406.12045}{$\tau$-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains}. arXiv:2406.12045, 2024.
+\end{thebibliography}
+\endgroup
+\end{document}
