@@ -4,6 +4,8 @@ CSE 585 · Jack McClure, Saitej Velaga, and Angela Li
 
 When several agents share one API quota, a successful early search can still delay another task. We replay the same recorded agent actions under different rules for spending the next quota slot. The main comparison uses GPT-6 Luna as the actor and DeepSeek V4.1 Flash 1017 as the drafter.
 
+[Read the eight-page paper](docs/report/paper.pdf) · [LaTeX source and figures](docs/report/) · [Build instructions](docs/report/README.md)
+
 ## Reproduce the paper results
 
 Use Git, Make and Python 3.11 or newer. The main replay uses the standard library, with no API keys, model downloads or network access after cloning. Run these commands in Bash or Zsh.

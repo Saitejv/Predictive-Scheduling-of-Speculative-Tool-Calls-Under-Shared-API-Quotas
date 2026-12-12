@@ -1,16 +1,10 @@
 import asyncio
-import json
-import socket
-import tempfile
 import unittest
-from pathlib import Path
-from unittest.mock import patch
 
 from quota_spec.context_engine import ContextCoordinator
 from quota_spec.frozen_replay import FrozenReplay
-from quota_spec.live_context_audit import audit as context_audit
 from quota_spec.models import AgentState, Call, KnownExecution, Observation, Snapshot
-from quota_spec.multi_agent import ObservedEvents, parser, run
+from quota_spec.multi_agent import ObservedEvents
 from quota_spec.policies import NoSpeculation, SlackGuard
 from quota_spec.quota_speculation import (
     TARGETED_MARKER,
@@ -153,43 +147,6 @@ class FastSpecFixesTests(unittest.IsolatedAsyncioTestCase):
             guard.admit_width(Observation(2.8, "a", 1, Call.search("q"), 0, 8, snap_step0), 2),
             0,
         )
-
-    async def test_targeted_quota_planner_with_slack_guard_passes_audit_and_rejects_tampering(self):
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp) / "run"
-            args = parser().parse_args(
-                [
-                    "--backend",
-                    "mock",
-                    "--agents",
-                    "2",
-                    "--count",
-                    "2",
-                    "--policy",
-                    "slack_guard",
-                    "--speculation-planner",
-                    "targeted_quota",
-                    "--width",
-                    "1",
-                    "--capacity",
-                    "12",
-                    "--window-s",
-                    "3",
-                    "--output",
-                    str(root),
-                ]
-            )
-            with patch.object(socket.socket, "connect", side_effect=AssertionError("Network")):
-                result = await run(args)
-                checked = context_audit(root)
-            self.assertEqual(result["optional_failures"], 0)
-            self.assertGreater(checked["speculation_planner_contexts_checked"], 0)
-            events = [json.loads(s) for s in (root / "events.jsonl").read_text().splitlines()]
-            changed = next(e for e in events if e["event"] == "speculation_planner_context")
-            changed["quota"]["remaining"] = 99
-            (root / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
-            with self.assertRaisesRegex(ValueError, "Simplified planner quota context"):
-                context_audit(root)
 
     async def test_context_coordinator_slack_guard_retries_across_refill_when_valid(self):
         now = 0.0

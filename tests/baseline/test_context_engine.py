@@ -127,6 +127,45 @@ class ContextTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(guard.admit_width(near_refill, 2, eta_s=0.6), 1)
 
+    async def test_targeted_quota_planner_with_slack_guard_passes_audit_and_rejects_tampering(self):
+        from quota_spec.live_context_audit import audit as context_audit
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "run"
+            args = parser().parse_args(
+                [
+                    "--backend",
+                    "mock",
+                    "--agents",
+                    "2",
+                    "--count",
+                    "2",
+                    "--policy",
+                    "slack_guard",
+                    "--speculation-planner",
+                    "targeted_quota",
+                    "--width",
+                    "1",
+                    "--capacity",
+                    "12",
+                    "--window-s",
+                    "3",
+                    "--output",
+                    str(root),
+                ]
+            )
+            with patch.object(socket.socket, "connect", side_effect=AssertionError("Network")):
+                result = await run(args)
+                checked = context_audit(root)
+            self.assertEqual(result["optional_failures"], 0)
+            self.assertGreater(checked["speculation_planner_contexts_checked"], 0)
+            events = [json.loads(s) for s in (root / "events.jsonl").read_text().splitlines()]
+            changed = next(e for e in events if e["event"] == "speculation_planner_context")
+            changed["quota"]["remaining"] = 99
+            (root / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+            with self.assertRaisesRegex(ValueError, "Simplified planner quota context"):
+                context_audit(root)
+
     async def test_direct_planner_with_quota_guard_passes_audit_and_rejects_tampering(self):
         from quota_spec.live_context_audit import audit as context_audit
 
