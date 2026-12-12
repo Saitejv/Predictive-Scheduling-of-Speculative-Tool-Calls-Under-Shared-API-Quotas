@@ -146,7 +146,7 @@ admission comparisons within a profile use the same charge. The future-informed
 greedy run probes what the current candidates could achieve with known future
 calls. The main result uses only observed state.
 
-[Benchmark commands](../README.md#4-compare-action-validity-and-early-search-guesses)
+[Benchmark commands](INDEXED_QA.md#4-compare-action-validity-and-early-search-guesses)
 
 The indexed QA variant gives the model a set of at most five distinct
 queries drawn from the question and observed results. It displays their

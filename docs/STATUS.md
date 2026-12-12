@@ -27,7 +27,7 @@ a live scheduler speedup.
 
 [Original cohort](evidence/indexed-refill/arrival-original.json) ·
 [Fresh confirmation](evidence/indexed-refill/arrival-confirmation.json) ·
-[Reproduction commands](../README.md#6-reproduce-the-arrival-aware-reserve-test)
+[Reproduction commands](INDEXED_QA.md#6-reproduce-the-arrival-aware-reserve-test)
 
 ## Combined scheduler comparison
 
@@ -40,7 +40,7 @@ slower than no speculation. All 150 replay runs respected quota. The test
 holds QA answers and guesses fixed across policies.
 
 [Benchmark summary](evidence/indexed-refill/summary.json) ·
-[Reproduction commands](../README.md#5-compare-indexed-qa-scheduling-policies)
+[Reproduction commands](INDEXED_QA.md#5-compare-indexed-qa-scheduling-policies)
 
 ## Implemented
 
