@@ -16,13 +16,6 @@
 \newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
 \newcommand{\tabstyle}{\small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}}
 
-\fancypagestyle{paperfirstpage}{
-  \fancyhf{}
-  \fancyhead[C]{\small\urlstyle{same}\expandafter\url\expandafter{\repo}}
-  \fancyfoot[C]{\thepage}
-  \renewcommand{\headrulewidth}{0pt}
-}
-
 \begin{document}
 % Avoid isolated lines and hyphenated breaks at column boundaries.
 \clubpenalty=10000
@@ -31,6 +24,8 @@
 \brokenpenalty=10000
 \twocolumn[
 \icmltitle{Predictive Scheduling of Speculative Tool Calls Under Shared API Quotas}
+{\small\urlstyle{same}\centering\expandafter\url\expandafter{\repo}\par}
+\smallskip
 \begin{icmlauthorlist}
   \icmlauthor{Jack McClure}{}
   \icmlauthor{Saitej Velaga}{}
@@ -39,7 +34,6 @@
 \icmlkeywords{speculative execution, tool-using agents, rate limits, replay}
 \vskip 0.3in
 ]
-\thispagestyle{paperfirstpage}
 % This course report omits the ICML affiliation and preprint footnote.
 \begingroup
 \renewcommand{\footnotetext}[1]{}
