@@ -16,22 +16,30 @@
 \newcommand{\lead}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
 \newcommand{\tabstyle}{\small\renewcommand{\arraystretch}{1.08}\setlength{\tabcolsep}{3pt}}
 
+\fancypagestyle{paperfirstpage}{
+  \fancyhf{}
+  \fancyhead[C]{\small\urlstyle{same}\expandafter\url\expandafter{\repo}}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
 \begin{document}
 \twocolumn[
 \icmltitle{Predictive Scheduling of Speculative Tool Calls Under Shared API Quotas}
 \begin{icmlauthorlist}
-  \icmlauthor{Jack McClure}{um}
-  \icmlauthor{Saitej Velaga}{um}
-  \icmlauthor{Angela Li}{um}
+  \icmlauthor{Jack McClure}{}
+  \icmlauthor{Saitej Velaga}{}
+  \icmlauthor{Angela Li}{}
 \end{icmlauthorlist}
-\vskip 0.06in
-{\small\urlstyle{same}\centering\expandafter\url\expandafter{\repo}\par}
-\icmlaffiliation{um}{CSE 585, Advanced Scalable Systems, University of Michigan, Ann Arbor, MI, USA}
-\icmlcorrespondingauthor{Angela Li}{anqili@umich.edu}
 \icmlkeywords{speculative execution, tool-using agents, rate limits, replay}
 \vskip 0.3in
 ]
+\thispagestyle{paperfirstpage}
+% This course report omits the ICML affiliation and preprint footnote.
+\begingroup
+\renewcommand{\footnotetext}[1]{}
 \printAffiliationsAndNotice{}
+\endgroup
 
 \begin{abstract}
 An early tool call can hide service time while spending quota another agent needs. In an early HotpotQA replay, predicting the next search directly cut drafting cost by 76.4\%. Exact matches fell from 47 to 42, while matching drafts ready before demand rose from 8 to 41. Under tight quota, Current Capacity hid 431\,ms per question but added 659\,ms of quota wait, while Usage Reserve added 66\,ms. Across 112 questions, Usage Reserve saved 4.1\% with recorded Search durations and 15.3\% with modeled three-second searches, for a mixed reduction of 10.1\% at 5.1\% higher model cost. On 15 Retail conversations with modeled tool times, it saved 8.1\% at 10.6\% higher cost.
