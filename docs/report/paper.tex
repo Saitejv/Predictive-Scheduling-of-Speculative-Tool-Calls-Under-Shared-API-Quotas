@@ -1,7 +1,7 @@
 \documentclass{article}
 \usepackage{microtype}
 \usepackage{graphicx}
-\usepackage{booktabs,balance}
+\usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{hyperref}
 \usepackage[preprint]{icml2026}
@@ -320,6 +320,21 @@ We replay the actor paths with all tool durations set to zero, first with the or
 On HotpotQA the instant reference with quota takes 8.506\,s and the floor is 8.429\,s. Usage Reserve closes 31.5\% of the gap. On Retail the same references take 32.598 and 32.064\,s, and the fraction closed is 33.2\% (Figure~\ref{fig:floor}). A perfect next-call predictor would still need enough lead time and a free slot. The gap includes delays that even a perfect guess cannot hide.
 \par\end{samepage}
 
+\subsection{Lessons from Earlier Prototypes}
+The following experiments motivated the design choices in the final replay. They use their own workloads, models, and timing assumptions. Each comparison holds its recorded actor paths fixed.
+
+\lead{Forecasting versus reserving.}
+In an earlier matched replay on 80 held-out HotpotQA questions, a calibrated Jev controller averaged 6.067\,s per task with four workers and 12 Search calls per three seconds. No Speculation took 6.164\,s, and unrestricted admission took 6.749\,s. Giving unrestricted admission the same four-step drafting budget improved it to 6.358\,s. A fixed reserve tuned on development data ran in 6.063\,s. The forecast improved on permissive dispatch, including under a matched draft budget. The simpler reserve reached nearly the same latency. This comparison motivated retaining a strong reserve baseline in the final evaluation. \href{\repo/blob/main/docs/QUOTA_WINS_2026-11-15.md}{Replay and controls.}
+
+\lead{Peer context in the drafting prompt.}
+We also tried giving Gemini 2.5 Flash observed peer progress so it could decide which titles to propose. The comparison prompt already included the quota state and worker counts. Sixteen fixed questions were submitted together, so latency included time waiting for a worker. At eight workers, 12 calls per three seconds, and 100\,ms Search, adding peer context reduced mean latency from 7.53 to 7.15\,s across two orders. No Speculation took 6.74\,s. At four workers and eight calls per five seconds, the same prompt change raised the mean from 16.46 to 17.50\,s and doubled the number of speculative calls from four to eight per batch. Extra context changed the proposals, while the quota ledger still determined their cost to other workers. We therefore enforce admission against the current quota state even when the drafter sees peer progress. \href{\repo/blob/main/docs/QUOTA_TEAM_TEST_2026-11-17.md}{Peer-context experiment.}
+
+\lead{Indexed retrieval and arrivals.}
+In a separate local-index experiment, letting a drafter choose from a short title menu raised exact matches from 24 to 58 of 144 searches, with a median lead of 172\,ms. In four-worker bursts, accounting for peers improved on the owner-only objective by 36.7\,ms per task and remained 24.1\,ms behind No Speculation. In a later staggered-arrival replay on 40 fresh paths, a reserve that protected slots for arriving tasks improved on the previous refill reserve by 43.4\,ms per task and finished within 0.1\,ms of No Speculation. It launched no speculative searches in that setting. The gains came from avoiding quota waits for required work. \href{\repo/blob/main/docs/STATUS.md\#indexed-qa-on-new-tasks}{Indexed retrieval evidence} and \href{\repo/blob/main/docs/evidence/indexed-refill/arrival-confirmation.json}{arrival replay.}
+
+\lead{Selective drafting.}
+An earlier 112-question replay with QuotaGuard and Gemini drafts reduced draft charges by 29.3\% by drafting only at entry in fast-Search settings. Mean completion time increased by 22\,ms. The draft bank covered 218 of 293 eligible windows on the 80-question cohort, so the comparison measures scheduling over the available drafts. The main drafting comparison in Table~\ref{tab:drafts} uses the completed bank. \href{\repo/blob/main/docs/POSTER_EVALUATION.md\#selective-drafting-across-112-hotpotqa-questions}{Selective drafting experiment.}
+
 \section{Validity and Limitations}
 \lead{Termination and quality.}
 The 18 forced terminations account for 96 of 298 required searches. Keeping all 112 paths scheduled and scoring only the 94 unforced paths (weighted 66:28), Usage Reserve reduces mean time from 9.324 to 8.161\,s (12.47\%). All 18 forced answers were incorrect. In Retail, nine of 15 paths passed their fixture checks and all finished within the action limit. Replay measures the time of the recorded paths and preserves their answers by construction.
@@ -333,13 +348,15 @@ An early collector paced submissions through a shared lock, letting optional wor
 \lead{Generalization.}
 We reused some question IDs during development, and forecast calibration used earlier traces. The replay assumes aligned refill windows. It omits local scheduler computation, shared provider queues, and service time changes under load. Service times, model prices, and the effect of spending the last slot may differ with other providers and quota mechanisms. For example, a token bucket restores slots continuously and changes the potential delay from spending the last slot.
 
-\newpage
 \section{Future Work}
 \lead{Milestone progress.}
 We completed the scheduler and integration tests, controlled replay on two workloads, an audited live pilot, and public keyless reproduction. These are four of five equally weighted research milestones (80\%). The fifth is a paired live evaluation of latency, answer quality, and cost with the final Luna and DeepSeek configuration.
 
 \lead{Next experiment.}
-Run No Speculation, Usage Reserve, and QuotaGuard on the same fresh HotpotQA batches, randomizing policy order within each block. Use both tight and loose quotas and size the study using pilot variance. Report paired confidence intervals for mean and p95 latency, required waits, answer exact match and F1, and model cost. Track quota violations and distinguish queue time from tool service. Follow-on experiments can test a higher action cap for paths that terminate without answering and a controller that switches policies based on observed service and quota waits.
+Run No Speculation, Usage Reserve, and QuotaGuard on the same fresh HotpotQA batches, randomizing policy order within each block. Use both tight and loose quotas and size the study using pilot variance. Report paired confidence intervals for mean and p95 latency, required waits, answer exact match and F1, and model cost. Track quota violations and distinguish queue time from tool service. Use the question batch as the unit for paired intervals because tasks share capacity within a run. Log answer time and the completion time of outstanding work separately so a policy that releases workers quickly can still be evaluated for the resources it leaves occupied.
+
+\lead{Follow-on experiments.}
+Test a higher action cap by continuing the recorded prefixes of paths that terminated without answering. Collect the missing tool outcomes and drafts, then replay the original and extended paths to measure changes in accuracy, Search demand, and cost. With fresh live data, test whether a controller can choose between permissive admission and a reserve using observed required waits and tool service time. The service sweep identifies cases worth including in that comparison.
 
 \lead{Proposed ownership.}
 The current team should lead the paired evaluation. We propose \mbox{Saitej Velaga} for runs and analysis, \mbox{Jack McClure} for answer-quality review, and \mbox{Angela Li} for runtime instrumentation and the reproducibility handoff. A successor can start with the public replay and audited mock demo before collecting fresh live data.
@@ -348,10 +365,8 @@ The current team should lead the paired evaluation. We propose \mbox{Saitej Vela
 A faster draft creates more chances to overlap work. The scheduler determines whether spending quota on those chances saves time overall. On short searches with tight quota, guarding slots for required calls can matter more than maximizing reuse. For longer calls, there is more service to hide, and permissive admission often leads. This makes tool service time and shared demand useful signals for choosing when to speculate.
 
 \lead{Artifact availability.}
-The \href{\repo/blob/main/README.md}{repository README} gives build and run instructions. \texttt{make paper} verifies the six non-forecast policies without API keys, and \texttt{check\_drafts.py} recomputes Table~\ref{tab:drafts}. Forecast results use archived aggregates. The \href{\repo/blob/main/docs/report/README.md\#development-studies}{development notes} cover supplementary experiments.
+The \href{\repo/blob/main/README.md}{repository README} gives build and run instructions. \texttt{make paper} verifies six policies without API keys. \texttt{check\_drafts.py} recomputes Table~\ref{tab:drafts}. Forecast results use archived aggregates.
 
-\clearpage
-\balance
 \bibliographystyle{icml2026}
 \begingroup
 \interlinepenalty=10000

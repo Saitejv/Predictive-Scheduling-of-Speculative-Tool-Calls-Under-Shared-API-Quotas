@@ -11,7 +11,7 @@ cd docs/report
 latexmk -pdf -halt-on-error -outdir=build paper.tex
 ```
 
-Open `build/paper.pdf`. The checked-in PDF is eight pages including references. Run `pdfinfo build/paper.pdf` to check the page count if you have Poppler installed. In Overleaf, set `paper.tex` as the main document and select pdfLaTeX.
+Open `build/paper.pdf`. The main text runs through page 8, where the references begin. Run `pdfinfo build/paper.pdf` to check the page count if you have Poppler installed. In Overleaf, set `paper.tex` as the main document and select pdfLaTeX.
 
 ### Redraw the figures
 
